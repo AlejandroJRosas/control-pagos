@@ -136,7 +136,7 @@ it("agrupada, el menú de columnas no deja mostrar la fecha ni la tasa", async (
   await user.click(screen.getByRole("button", { name: /Columnas/ }));
   expect(await screen.findByRole("checkbox", { name: /Fecha/ })).toBeDisabled();
   expect(screen.getByRole("checkbox", { name: /Tasa/ })).toBeDisabled();
-  expect(screen.getByRole("checkbox", { name: /Banco/ })).toBeEnabled();
+  expect(screen.getByRole("checkbox", { name: /Banco destino/ })).toBeEnabled();
 });
 
 it("la captura de la tasa va en la fila del día y, en lista, en la columna Tasa", async () => {
