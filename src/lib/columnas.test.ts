@@ -41,6 +41,13 @@ describe("ocultas por defecto", () => {
   it("lo que el usuario guardó manda, aunque haya mostrado una de ellas", () => {
     expect(normalizarColumnas<K>({ orden: ["a", "b", "c", "d"], ocultas: [] }, TODAS, ["b"]).ocultas).toEqual([]);
   });
+
+  it("una columna nueva que va oculta por defecto arranca oculta aunque haya preferencias guardadas", () => {
+    expect(normalizarColumnas<K>({ orden: ["a", "c", "d"], ocultas: [] }, TODAS, ["b"])).toEqual({
+      orden: ["a", "b", "c", "d"],
+      ocultas: ["b"],
+    });
+  });
 });
 
 describe("cambios", () => {

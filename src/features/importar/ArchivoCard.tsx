@@ -53,7 +53,7 @@ const COLUMNAS: Columnas<FilaPlan, Col> = {
 const ENCABEZADOS: [Col, string, string?][] = [
   ["fila", "Fila"],
   ["fecha", "Fecha"],
-  ["banco", "Banco"],
+  ["banco", "Banco destino"],
   ["referencia", "Referencia"],
   ["cuenta", "Cuenta destino"],
   ["montoBs", "Monto Bs", "text-right"],
@@ -275,7 +275,7 @@ export function ArchivoCard({ archivo: a, campana, gerentes, cerrada, onChange, 
 
 const ETIQUETAS: Record<CampoEditable, string> = {
   fecha: "Fecha",
-  banco: "Banco",
+  banco: "Banco destino",
   referencia: "Referencia",
   cuentaDestino: "Cuenta destino",
   montoBs: "Monto Bs",

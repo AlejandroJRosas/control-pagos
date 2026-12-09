@@ -5,21 +5,25 @@ export type EstadoColumnas<K extends string> = { orden: K[]; ocultas: K[] };
 
 /**
  * Ajusta lo guardado a las columnas actuales: quita las que ya no existen y agrega las nuevas junto a su vecina original.
- * `ocultasPorDefecto` solo vale sin nada guardado (o al restablecer).
+ * `ocultasPorDefecto` vale sin nada guardado, al restablecer, y para columnas nuevas que no existían cuando el usuario guardó.
  */
 export function normalizarColumnas<K extends string>(guardado: unknown, todas: readonly K[], ocultasPorDefecto: readonly K[] = []): EstadoColumnas<K> {
   const g = (guardado ?? { ocultas: ocultasPorDefecto }) as Partial<EstadoColumnas<string>>;
   const validas = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x): x is K => todas.includes(x as K)) : []);
   const orden = [...new Set(validas(g.orden))];
+  const nuevas: K[] = [];
   todas.forEach((k, i) => {
     if (orden.includes(k)) return;
+    nuevas.push(k);
     const anterior = todas
       .slice(0, i)
       .reverse()
       .find((p) => orden.includes(p));
     orden.splice(anterior ? orden.indexOf(anterior) + 1 : 0, 0, k);
   });
-  const ocultas = [...new Set(validas(g.ocultas))];
+  const ocultasGuardadas = validas(g.ocultas);
+  const ocultasNuevas = guardado ? nuevas.filter((k) => ocultasPorDefecto.includes(k)) : [];
+  const ocultas = [...new Set([...ocultasGuardadas, ...ocultasNuevas])];
   return { orden, ocultas: ocultas.length >= todas.length ? [] : ocultas };
 }
 

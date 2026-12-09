@@ -130,3 +130,22 @@ it("eliminar un depósito desde su fila pide confirmación y dice cuál", async 
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(dibujadas()).toBe(3);
 });
+
+it("la columna Banco origen arranca oculta y se puede activar desde Columnas", async () => {
+  localStorage.clear();
+  const user = userEvent.setup();
+  const fila = { ...filas(1)[0], banco: "Mercantil", bancoDestino: "Banesco" };
+  render(tabla([fila]));
+
+  expect(screen.getByText("Banesco")).toBeInTheDocument();
+  expect(screen.queryByText("Mercantil")).not.toBeInTheDocument();
+  expect(screen.queryByRole("columnheader", { name: /Banco origen/ })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: /Columnas/ }));
+  const opcion = await screen.findByRole("checkbox", { name: "Banco origen" });
+  expect(opcion).not.toBeChecked();
+
+  await user.click(opcion);
+  expect(screen.getByRole("columnheader", { name: /Banco origen/ })).toBeInTheDocument();
+  expect(screen.getByText("Mercantil")).toBeInTheDocument();
+});

@@ -51,12 +51,12 @@ type Props = {
   asignaciones: AsignacionDestino[];
 };
 
-type Ordenable = "fecha" | "gerente" | "banco" | "referencia" | "cuenta" | "montoBs" | "tasa" | "usd" | "saldo" | "observaciones";
+type Ordenable = "fecha" | "gerente" | "banco" | "bancoOrigen" | "referencia" | "cuenta" | "montoBs" | "tasa" | "usd" | "saldo" | "observaciones";
 type Col = Ordenable | "comprobante";
-const TODAS: Col[] = ["comprobante", "fecha", "gerente", "banco", "referencia", "cuenta", "montoBs", "tasa", "usd", "saldo", "observaciones"];
+const TODAS: Col[] = ["comprobante", "fecha", "gerente", "banco", "bancoOrigen", "referencia", "cuenta", "montoBs", "tasa", "usd", "saldo", "observaciones"];
 const SIN_GERENTE = TODAS.filter((c) => c !== "gerente");
-// Se recuperan con el menú de columnas; a quien ya guardó las suyas no le cambia nada.
-const OCULTAS_POR_DEFECTO: Col[] = ["cuenta", "tasa"];
+// Se recuperan con el menú de columnas; a quien ya guardó las suyas no le cambia las que ya tenía.
+const OCULTAS_POR_DEFECTO: Col[] = ["bancoOrigen", "cuenta", "tasa"];
 const CON_TOTAL: Col[] = ["montoBs", "usd"];
 // Agrupada por día, la fecha y la tasa (una por día) van en la fila del día.
 const EN_FILA_DIA: Col[] = ["fecha", "tasa"];
@@ -65,6 +65,7 @@ const COLUMNAS: Columnas<FilaDeposito, Ordenable> = {
   fecha: { tipo: "texto", valor: (d) => d.fecha },
   gerente: { tipo: "texto", valor: (d) => d.gerenteNombre },
   banco: { tipo: "texto", valor: (d) => d.bancoDestino },
+  bancoOrigen: { tipo: "texto", valor: (d) => d.banco },
   referencia: { tipo: "texto", valor: (d) => d.referencia },
   cuenta: { tipo: "texto", valor: (d) => d.cuentaDestino },
   montoBs: { tipo: "decimal", valor: (d) => d.montoBs },
@@ -92,6 +93,8 @@ function Celda({ col, d }: { col: Col; d: FilaDeposito }) {
       return <TableCell>{d.gerenteNombre}</TableCell>;
     case "banco":
       return <TableCell>{d.bancoDestino}</TableCell>;
+    case "bancoOrigen":
+      return <TableCell>{d.banco}</TableCell>;
     case "referencia":
       return <TableCell className="font-mono">{d.referencia}</TableCell>;
     case "cuenta":
@@ -291,6 +294,7 @@ export function DepositosTable({ filas, mostrarGerente, saldoLabel, contexto, to
     fecha: "Fecha",
     gerente: "Gerente",
     banco: "Banco destino",
+    bancoOrigen: "Banco origen",
     referencia: "Referencia",
     cuenta: "Cuenta destino",
     montoBs: "Monto Bs",

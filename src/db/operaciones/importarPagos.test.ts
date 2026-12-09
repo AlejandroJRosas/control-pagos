@@ -189,6 +189,17 @@ describe("importarPagos", () => {
     expect(g).toMatchObject({ gerenteNombre: "Rosmary Madero", asignado: "5180.00", pagado: "30.00", cantidad: 2 });
   });
 
+  it("guarda el banco del Excel en banco destino y deja banco origen vacío", async () => {
+    await importarPagos(db, s.campanaId, {
+      destino: { kind: "asignacion", asignacionId: s.asignacionId },
+      saldoUsd: null,
+      filas: [fila({ banco: "BANCO MERCANTIL", referencia: "555" })],
+    });
+    const d = await loadCampanaData(db, s.campanaId);
+    expect(d.depositos).toHaveLength(1);
+    expect(d.depositos[0]).toMatchObject({ banco: "", bancoDestino: "Mercantil", referencia: "555" });
+  });
+
   it("puede actualizar el saldo de un gerente que ya está en la campaña", async () => {
     await importarPagos(db, s.campanaId, { destino: { kind: "asignacion", asignacionId: s.asignacionId }, saldoUsd: "250", filas: [fila()] });
     expect((await getAsignacion(db, s.asignacionId))?.saldoUsd).toBe("250");
