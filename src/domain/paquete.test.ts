@@ -6,7 +6,7 @@ const MSG_INVALIDO = "El archivo no es un paquete de Control de Pagos válido";
 
 function datos(ultimoA: string | null = null, ultimoB: string | null = null): DatosEnvio {
   const dep = (n: string, asig: number, asigUuid: string, actualizadoEn: string, imagenPath: string | null = null) => ({
-    uuid: `d-${n}`, asignacionUuid: asigUuid, asignacionId: asig, fecha: "2026-09-30", banco: "Venezuela", referencia: n, cuentaDestino: "0102",
+    uuid: `d-${n}`, asignacionUuid: asigUuid, asignacionId: asig, fecha: "2026-09-30", banco: "Venezuela", bancoDestino: "Venezuela", referencia: n, cuentaDestino: "0102",
     montoBs: "1000.50", observaciones: null, tasaFecha: "2026-09-30", tasaValor: "36.5", creadoEn: "2026-09-30T08:00:00.000Z", actualizadoEn, imagenPath,
     equivalentes: n === "1" ? ["r-1"] : [],
   });

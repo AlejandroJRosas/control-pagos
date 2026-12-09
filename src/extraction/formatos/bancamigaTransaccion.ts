@@ -1,3 +1,4 @@
+import { bancoPorCodigo } from "@/domain/bancos";
 import { valorDebajo, contiene, type Fila } from "../filas";
 import type { CampoCrudo, CamposDeposito, Reconocedor } from "../tipos";
 import { crudo, fechaDma, montoBs } from "./comun";
@@ -39,7 +40,14 @@ export const bancamigaTransaccion: Reconocedor<CamposDeposito> = {
   extrae(filas) {
     const r: Partial<Record<CamposDeposito, CampoCrudo>> = { banco: crudo("Bancamiga", "constante") };
     const fecha = fechaDma(valorDebajo(filas, "Fecha"));
-    const campos = { montoBs: monto(filas), fecha: fecha ? crudo(fecha, "etiqueta") : undefined, referencia: referencia(filas), cuentaDestino: beneficiario(filas) };
+    const bancoDest = bancoPorCodigo(valorDebajo(filas, "Cuenta a acreditar"));
+    const campos = {
+      montoBs: monto(filas),
+      fecha: fecha ? crudo(fecha, "etiqueta") : undefined,
+      referencia: referencia(filas),
+      cuentaDestino: beneficiario(filas),
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
+    };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;
   },

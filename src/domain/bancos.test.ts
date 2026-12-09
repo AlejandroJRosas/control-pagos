@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { BANCOS_SUGERIDOS, bancoCanonico, claveBanco, claveDuplicado, clavePosibleRepetido, sinReferenciaUnica, sugerenciasBancos } from "./bancos";
+import { BANCOS_SUGERIDOS, bancoCanonico, bancoDesdeTexto, bancoPorCodigo, claveBanco, claveDuplicado, clavePosibleRepetido, sinReferenciaUnica, sugerenciasBancos } from "./bancos";
 import { claveComparacion } from "./texto";
 
 it("une sugeridos y usados sin duplicar ignorando mayúsculas", () => {
@@ -57,4 +57,17 @@ it("clavePosibleRepetido compara cédula, fecha y monto solo en el Provincial", 
   expect(clavePosibleRepetido("Banesco", "12345678", "2026-10-20", "1500")).toBe("");
   expect(clavePosibleRepetido("Provincial", "V-", "2026-10-20", "1500")).toBe("");
   expect(clavePosibleRepetido("Provincial", "123", "2026-10-20", "abc")).toBe("");
+});
+
+it("bancoPorCodigo y bancoDesdeTexto reconocen códigos SUDEBAN y razones sociales", () => {
+  expect(bancoPorCodigo("01020145420002478546")).toBe("Venezuela");
+  expect(bancoPorCodigo("0134-0430-52-4301093349")).toBe("Banesco");
+  expect(bancoPorCodigo("0172")).toBe("Bancamiga");
+  expect(bancoPorCodigo("9999")).toBeNull();
+  expect(bancoDesdeTexto("0105 • BANCO MERCANTIL")).toBe("Mercantil");
+  expect(bancoDesdeTexto("0172 - BANCAMIGA BANCO UNIVERSAL, C.A.")).toBe("Bancamiga");
+  expect(bancoDesdeTexto("BANCAMIGA BANCO MICROFINANCIERO")).toBe("Bancamiga");
+  expect(bancoDesdeTexto("BANESCO BANCO UNIVERSAL SACA")).toBe("Banesco");
+  expect(bancoDesdeTexto("BANCAMIGA")).toBe("Bancamiga");
+  expect(bancoDesdeTexto("sin banco")).toBeNull();
 });

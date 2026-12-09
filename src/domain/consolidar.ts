@@ -116,7 +116,7 @@ export function emparejarGerentes(
 // ---------- Clasificar ----------
 
 export type DepositoLocal = {
-  id: number; uuid: string; asignacionId: number; campanaId: number; campanaNombre: string; fecha: string; banco: string;
+  id: number; uuid: string; asignacionId: number; campanaId: number; campanaNombre: string; fecha: string; banco: string; bancoDestino: string;
   referencia: string; cuentaDestino: string; montoBs: string; observaciones: string | null; imagenPath: string | null; actualizadoEn: string;
 };
 export type LocalConsolidar = {
@@ -132,7 +132,7 @@ export type LocalConsolidar = {
   bancos: BancosConocidos; // los que conoce esta instalación (alias recordados y usados): el banco del archivo se lee con ellos
   cuentas: CuentasAlias; // variantes de cuenta destino recordadas aquí: la cuenta del archivo se lee con ellas
 };
-export type Campo = "fecha" | "banco" | "referencia" | "cuentaDestino" | "montoBs" | "observaciones" | "gerente";
+export type Campo = "fecha" | "banco" | "bancoDestino" | "referencia" | "cuentaDestino" | "montoBs" | "observaciones" | "gerente";
 export type Cambio = { campo: Campo; antes: string | null; despues: string | null };
 export type TasaUsada = { fecha: string; accion: "existente" | "crear" | "distinta" };
 export type Nuevo = { remoto: DepositoPaquete; asignacionId: number; tasa: TasaUsada };
@@ -188,6 +188,7 @@ function compararCampos(remoto: DepositoPaquete, local: DepositoLocal, asignacio
   texto("fecha", local.fecha, remoto.fecha);
   // Por el nombre canónico: un cambio solo a la forma canónica (p. ej. "BBVA Provincial" → "Provincial") no es un cambio.
   if (claveBanco(local.banco) !== claveBanco(remoto.banco)) cambios.push({ campo: "banco", antes: local.banco, despues: remoto.banco });
+  if (claveBanco(local.bancoDestino) !== claveBanco(remoto.bancoDestino)) cambios.push({ campo: "bancoDestino", antes: local.bancoDestino, despues: remoto.bancoDestino });
   // Del Provincial la referencia es la cédula: escrita de otra forma ("V-12.345.678" / "12345678") no es un cambio.
   if (sinReferenciaUnica(local.banco) && sinReferenciaUnica(remoto.banco)) {
     if (claveCedula(local.referencia) !== claveCedula(remoto.referencia)) cambios.push({ campo: "referencia", antes: local.referencia, despues: remoto.referencia });
@@ -208,7 +209,12 @@ export function clasificar(archivo: Paquete, local: LocalConsolidar, gerentes: R
   // antes de aplicar y una variante de la cuenta no llega como corrección.
   const p: Paquete = {
     ...archivo,
-    depositos: archivo.depositos.map((d) => ({ ...d, banco: bancoCanonico(d.banco, local.bancos) ?? d.banco, cuentaDestino: cuentaCanonica(d.cuentaDestino, local.cuentas) })),
+    depositos: archivo.depositos.map((d) => ({
+      ...d,
+      banco: bancoCanonico(d.banco, local.bancos) ?? d.banco,
+      bancoDestino: bancoCanonico(d.bancoDestino, local.bancos) ?? d.bancoDestino,
+      cuentaDestino: cuentaCanonica(d.cuentaDestino, local.cuentas),
+    })),
   };
   const plan: PlanConsolidacion = {
     campana: local.campana, nuevos: [], posiblesRepetidos: [], correcciones: [], conflictos: [], eliminaciones: [], vinculos: [], sinCambios: 0,

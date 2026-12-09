@@ -120,6 +120,7 @@ function DepositoForm({ deposito, asignacion, data, bancos, gerentes }: Ctx) {
       const draft: DepositoDraft = {
         fecha: deposito.fecha,
         banco: deposito.banco,
+        bancoDestino: deposito.bancoDestino,
         referencia: deposito.referencia,
         cuentaDestino: deposito.cuentaDestino,
         montoBs: toInputVE(deposito.montoBs),
@@ -263,7 +264,7 @@ function DepositoForm({ deposito, asignacion, data, bancos, gerentes }: Ctx) {
         const otro = gerente !== undefined && gerente !== deposito.asignacionId ? gerente : undefined;
         await updateDeposito(db, deposito.id, v, otro === undefined ? undefined : { asignacionId: otro });
         // Si se corrigió un nombre de banco que no es de la lista por uno conocido, se recuerda (así se unifica en las demás campañas).
-        await aprenderAliasBanco(db, deposito.banco, v.banco).catch(() => false);
+        await aprenderAliasBanco(db, deposito.bancoDestino, v.bancoDestino).catch(() => false);
         asignacionId = otro ?? deposito.asignacionId;
       } else if (r.destino) {
         asignacionId = await registrarDepositoEnCampana(db, campana.id, r.destino, v);
@@ -347,7 +348,7 @@ function DepositoForm({ deposito, asignacion, data, bancos, gerentes }: Ctx) {
         open={confirmarBorrar}
         onOpenChange={setConfirmarBorrar}
         title="Eliminar depósito"
-        description={`Se eliminará el depósito${deposito ? ` ${deposito.banco} · ref. ${deposito.referencia}` : ""} y los saldos se recalcularán. Podrás deshacerlo desde el aviso.`}
+        description={`Se eliminará el depósito${deposito ? ` ${deposito.bancoDestino || deposito.banco} · ref. ${deposito.referencia}` : ""} y los saldos se recalcularán. Podrás deshacerlo desde el aviso.`}
         confirmLabel="Eliminar"
         destructive
         onConfirm={eliminar}

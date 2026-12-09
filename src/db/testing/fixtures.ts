@@ -16,6 +16,7 @@ export async function seedBasico(db: SqlDriver) {
 export const depositoBase = (tasaId: number, o: Partial<DepositoGuardar> = {}): DepositoGuardar => ({
   fecha: "2026-03-02",
   banco: "Banesco",
+  bancoDestino: o.banco ?? "Banesco",
   referencia: "123",
   cuentaDestino: "0102-0000-00-0000000000",
   montoBs: "3650",

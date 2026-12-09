@@ -193,7 +193,8 @@ export async function importarPagos(
       depositos.push(
         await createDeposito(db, asignacionId, {
           fecha,
-          banco: f.banco,
+          banco: "",
+          bancoDestino: f.banco,
           referencia: f.referencia,
           cuentaDestino: f.cuentaDestino,
           montoBs: f.montoBs as string,

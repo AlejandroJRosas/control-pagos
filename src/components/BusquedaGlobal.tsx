@@ -27,7 +27,7 @@ function aItems(texto: string, r: ResultadoBusqueda | undefined): Item[] {
   const depositos: Item[] = r.depositos.map((d) => ({
     key: `d-${d.id}`,
     grupo: "Depósitos",
-    titulo: `${d.banco} · Ref. ${d.referencia}`,
+    titulo: `${d.bancoDestino || d.banco} · Ref. ${d.referencia}`,
     detalle: `${formatFecha(d.fecha)} · ${formatBs(d.montoBs)} · ${formatUsd(d.usd)} · ${d.gerenteNombre} · ${d.campanaNombre}`,
     icono: Receipt,
     ir: `/depositos/${d.id}`,

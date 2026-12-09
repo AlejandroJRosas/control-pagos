@@ -55,7 +55,11 @@ export function EditorDeposito({ item, items, data, gerentes, bancos, cerrada, e
     asignacion: null,
     // Un hecho ya está en los datos de la campaña: se excluye de los saldos y de los duplicados.
     depositoId: hecho ? (item.depositoId ?? undefined) : undefined,
-    inicial: () => ({ draft: { ...item.borrador.draft, tasaId: null }, destino: item.borrador.destino, auto: item.borrador.auto }),
+    inicial: () => ({
+      draft: { ...item.borrador.draft, bancoDestino: item.borrador.draft.bancoDestino ?? "", tasaId: null },
+      destino: item.borrador.destino,
+      auto: item.borrador.auto,
+    }),
   });
   const [saving, setSaving] = useState(false);
   const [confirmDescartar, setConfirmDescartar] = useState(false);
@@ -87,12 +91,12 @@ export function EditorDeposito({ item, items, data, gerentes, bancos, cerrada, e
     const filas = items.map((i) => ({
       id: i.id,
       estado: i.estado,
-      banco: i.id === item.id ? draft.banco : i.borrador.draft.banco,
+      banco: i.id === item.id ? (draft.banco || draft.bancoDestino) : (i.borrador.draft.banco || i.borrador.draft.bancoDestino || ""),
       referencia: i.id === item.id ? draft.referencia : i.borrador.draft.referencia,
     }));
     const ids = duplicadosEnCola(filas, item.id);
     return items.filter((i) => ids.includes(i.id));
-  }, [items, item.id, draft.banco, draft.referencia]);
+  }, [items, item.id, draft.banco, draft.bancoDestino, draft.referencia]);
 
   // Ya registrado con este banco y referencia: no se hace "Hecho", se actualiza el existente o se descarta.
   const duplicado = !hecho && f.duplicados.length > 0;

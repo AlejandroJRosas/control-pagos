@@ -41,11 +41,13 @@ export const bdvPagomovil: Reconocedor<CamposDeposito> = {
     const r: Partial<Record<CamposDeposito, CampoCrudo>> = { banco: crudo("Venezuela", "constante") };
     const ref = operacion(filas);
     const tel = celular(valorDeEtiqueta(filas, "Destino"));
+    const bancoDest = valorDeEtiqueta(filas, "Banco");
     const campos = {
       montoBs: monto(filas),
       fecha: fecha(filas),
       referencia: ref ? crudo(ref, "etiqueta") : undefined,
       cuentaDestino: tel ? crudo(tel, "etiqueta") : undefined,
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
     };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;

@@ -32,7 +32,7 @@ export async function cargarLocal(db: SqlDriver, campanaId: number): Promise<Loc
     [campanaId],
   );
   const depositos = await db.select<DepositoLocal>(
-    `SELECT d.id, d.uuid, d.asignacion_id AS asignacionId, a.campana_id AS campanaId, c.nombre AS campanaNombre, d.fecha, d.banco, d.referencia,
+    `SELECT d.id, d.uuid, d.asignacion_id AS asignacionId, a.campana_id AS campanaId, c.nombre AS campanaNombre, d.fecha, d.banco, d.banco_destino AS bancoDestino, d.referencia,
             d.cuenta_destino AS cuentaDestino, d.monto_bs AS montoBs, d.observaciones, d.imagen_path AS imagenPath, d.actualizado_en AS actualizadoEn
      FROM depositos d JOIN asignaciones a ON a.id = d.asignacion_id JOIN campanas c ON c.id = a.campana_id
      ORDER BY d.fecha, d.creado_en, d.id`,
@@ -157,9 +157,9 @@ export async function aplicarConsolidacion(
   /** Restaura la fila previa de un depósito tal cual (con su actualizado_en). */
   const reponerDeposito = (a: FilaDeposito) => async () => {
     await db.execute(
-      `UPDATE depositos SET asignacion_id = ?, tasa_id = ?, fecha = ?, banco = ?, referencia = ?, cuenta_destino = ?, monto_bs = ?,
+      `UPDATE depositos SET asignacion_id = ?, tasa_id = ?, fecha = ?, banco = ?, banco_destino = ?, referencia = ?, cuenta_destino = ?, monto_bs = ?,
          observaciones = ?, imagen_path = ?, creado_en = ?, actualizado_en = ?, uuid = ? WHERE id = ?`,
-      [a.asignacionId, a.tasaId, a.fecha, a.banco, a.referencia, a.cuentaDestino, a.montoBs, a.observaciones, a.imagenPath, a.creadoEn, a.actualizadoEn, a.uuid, a.id],
+      [a.asignacionId, a.tasaId, a.fecha, a.banco, a.bancoDestino, a.referencia, a.cuentaDestino, a.montoBs, a.observaciones, a.imagenPath, a.creadoEn, a.actualizadoEn, a.uuid, a.id],
     );
   };
   const filaDeposito = async (id: number): Promise<FilaDeposito> => {
@@ -173,7 +173,7 @@ export async function aplicarConsolidacion(
     return t.id;
   };
   const camposDe = (x: DepositoPaquete, tasaId: number, imagenPath: string | null): DepositoGuardar => ({
-    fecha: x.fecha, banco: x.banco, referencia: x.referencia, cuentaDestino: x.cuentaDestino, montoBs: x.montoBs, tasaId, observaciones: x.observaciones, imagenPath,
+    fecha: x.fecha, banco: x.banco, bancoDestino: x.bancoDestino, referencia: x.referencia, cuentaDestino: x.cuentaDestino, montoBs: x.montoBs, tasaId, observaciones: x.observaciones, imagenPath,
   });
   const equivaler = async (tabla: TablaEquivalencia, uuidRemoto: string, idLocal: number) => {
     const [previa] = await db.select<{ id: number }>("SELECT id_local AS id FROM equivalencias WHERE tabla = ? AND uuid_remoto = ?", [tabla, uuidRemoto]);

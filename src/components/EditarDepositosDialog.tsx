@@ -94,7 +94,7 @@ export function EditarDepositosDialog({ depositos, onOpenChange, onEditados }: P
       const editados = await editarDepositos(
         await getDb(),
         depositos.map((d) => d.id),
-        { cuentaDestino: cuenta, banco, fecha, nota, recordarCuentas: variantes.filter(marcada).map((v) => v.variante) },
+        { cuentaDestino: cuenta, bancoDestino: banco, fecha, nota, recordarCuentas: variantes.filter(marcada).map((v) => v.variante) },
       );
       avisarDepositosEditados(editados);
       onEditados?.(depositos.map((d) => d.id));
@@ -140,7 +140,7 @@ export function EditarDepositosDialog({ depositos, onOpenChange, onEditados }: P
               ))}
             </fieldset>
           )}
-          <Field id="lote-banco" label="Banco" hint="Si es un banco conocido, la app recuerda el nombre viejo como ese banco (también en próximas importaciones).">
+          <Field id="lote-banco" label="Banco destino" hint="Si es un banco conocido, la app recuerda el nombre viejo como ese banco (también en próximas importaciones).">
             <BuscadorTexto id="lote-banco" value={banco} onChange={setBanco} sugerencias={sugerencias?.bancos ?? []} placeholder="Sin cambios" />
           </Field>
           <Field id="lote-fecha" label="Fecha" hint="Toma la tasa de la nueva fecha: cambian los USD y los saldos.">

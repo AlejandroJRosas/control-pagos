@@ -204,6 +204,11 @@ const MIGRATIONS: Migration[] = [
     version: 12,
     statements: ["ALTER TABLE metas ADD COLUMN porcentaje TEXT"],
   },
+  {
+    // Banco destino del depósito: se muestra en lugar del banco de origen (que queda oculto en `banco`).
+    version: 13,
+    statements: ["ALTER TABLE depositos ADD COLUMN banco_destino TEXT NOT NULL DEFAULT ''"],
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -94,8 +94,8 @@ export async function actualizarDuplicado(db: SqlDriver, depositoId: number, v: 
   const actual = await getDeposito(db, depositoId);
   if (!actual) throw new DomainError("NO_ENCONTRADO", "El depósito ya no existe");
   await updateDeposito(db, depositoId, { ...v, observaciones: v.observaciones ?? actual.observaciones, imagenPath: v.imagenPath ?? actual.imagenPath });
-  const { fecha, banco, referencia, cuentaDestino, montoBs, tasaId, observaciones, imagenPath } = actual;
-  return { fecha, banco, referencia, cuentaDestino, montoBs, tasaId, observaciones, imagenPath };
+  const { fecha, banco, bancoDestino, referencia, cuentaDestino, montoBs, tasaId, observaciones, imagenPath } = actual;
+  return { fecha, banco, bancoDestino, referencia, cuentaDestino, montoBs, tasaId, observaciones, imagenPath };
 }
 
 /** "Actualizar" en la revisión: el duplicado existente toma los datos y la imagen del comprobante, y el elemento queda hecho apuntando a él. */

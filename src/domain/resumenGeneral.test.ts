@@ -10,6 +10,7 @@ const dep = (asignacionId: number, fecha: string, montoBs: string, tasaValor = "
   fecha,
   creadoEn: `${fecha}T10:00:00.000Z`,
   banco: "Banesco",
+  bancoDestino: "Banesco",
   referencia: String(sig),
   cuentaDestino: "",
   montoBs,

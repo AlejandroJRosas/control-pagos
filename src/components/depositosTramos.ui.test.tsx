@@ -13,6 +13,7 @@ function filas(n: number): FilaDeposito[] {
     fecha: `2026-${String(Math.floor(i / 200) + 1).padStart(2, "0")}-${String((Math.floor(i / 8) % 25) + 1).padStart(2, "0")}`,
     creadoEn: `2026-01-01T00:00:${String(i % 60).padStart(2, "0")}Z`,
     banco: "Banco de Venezuela",
+    bancoDestino: "Banco de Venezuela",
     referencia: String(100000 + i),
     cuentaDestino: "Cuenta X",
     montoBs: "100",

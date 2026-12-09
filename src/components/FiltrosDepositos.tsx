@@ -22,7 +22,7 @@ export function useFiltrosDepositos(clave: string, depositos: DepositoCalculado[
     const unicos = Array.from(new Set(valores.map((v) => v.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "es"));
     return [{ value: "", label: todas }, ...unicos.map((v) => ({ value: v, label: v }))];
   };
-  const opcionesBanco = useMemo(() => opciones(propios.map((d) => d.banco), "Todos"), [propios]);
+  const opcionesBanco = useMemo(() => opciones(propios.map((d) => d.bancoDestino), "Todos"), [propios]);
   const opcionesCuenta = useMemo(() => opciones(propios.map((d) => d.cuentaDestino), "Todas"), [propios]);
   const r = useMemo(
     () =>
@@ -62,7 +62,7 @@ export function FiltrosDepositos({ filtros }: Props) {
         </div>
       </div>
       <div className="grid w-44 gap-1.5">
-        <Label htmlFor="f-banco">Banco</Label>
+        <Label htmlFor="f-banco">Banco destino</Label>
         <BuscadorSelect id="f-banco" value={f.banco} onChange={(banco) => set({ banco })} opciones={opcionesBanco} placeholder="Todos" />
       </div>
       <div className="grid w-52 gap-1.5">

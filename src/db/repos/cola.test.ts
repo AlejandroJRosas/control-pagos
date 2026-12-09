@@ -44,7 +44,7 @@ const encolar = (n: number, borrador: BorradorDeposito = borradorDepositoVacio()
 
 it("borrador vacío: sin fecha y con el gerente indicado", () => {
   const b = borradorDepositoVacio("a:3");
-  expect(b.draft).toEqual({ fecha: "", banco: "", referencia: "", cuentaDestino: "", montoBs: "", observaciones: "" });
+  expect(b.draft).toEqual({ fecha: "", banco: "", bancoDestino: "", referencia: "", cuentaDestino: "", montoBs: "", observaciones: "" });
   expect(b.destino).toEqual({ sel: "a:3", nombre: "", saldo: "" });
   expect(borradorDepositoVacio().destino.sel).toBe("");
   expect(borradorTasaVacio().draft).toEqual({ fecha: "", valor: "", notas: "" });

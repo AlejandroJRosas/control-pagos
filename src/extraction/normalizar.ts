@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { bancoDesdeTexto } from "@/domain/bancos";
 import { isValidIsoDate } from "@/domain/dates";
 import { parseMonto, parseTasa, toInputVE } from "@/domain/money";
 import type { CampoCrudo, CampoPropuesto, CamposDeposito, CamposTasa } from "./tipos";
@@ -54,6 +55,7 @@ const DEPOSITO: Record<CamposDeposito, Normalizador> = {
   montoBs: conValor((t) => positivo(parseMonto(t))),
   referencia: conValor((t) => (/^\d+$/.test(t.trim()) ? t.trim() : null)),
   banco: textoLibre,
+  bancoDestino: conValor((t) => bancoDesdeTexto(t) ?? (t.trim() || null)),
   cuentaDestino: textoLibre,
 };
 

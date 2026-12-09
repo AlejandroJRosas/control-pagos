@@ -31,7 +31,7 @@ it("cargarEnvio arma asignaciones, depósitos con su tasa y eliminaciones de la 
   expect(d.depositos[0].asignacionUuid).toBe(d.asignaciones[0].uuid);
   expect(Object.keys(d.depositos[0]).sort()).toEqual(
     [
-      "actualizadoEn", "asignacionId", "asignacionUuid", "banco", "creadoEn", "cuentaDestino", "equivalentes", "fecha", "imagenPath", "montoBs", "observaciones",
+      "actualizadoEn", "asignacionId", "asignacionUuid", "banco", "bancoDestino", "creadoEn", "cuentaDestino", "equivalentes", "fecha", "imagenPath", "montoBs", "observaciones",
       "referencia", "tasaFecha", "tasaValor", "uuid",
     ],
   );

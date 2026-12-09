@@ -237,7 +237,7 @@ function addDepositos(ws: ExcelJS.Worksheet, campana: Campana, totalCampana: Res
   ws.getRow(filaEncabezado).values = [
     "Fecha",
     ...(general ? ["Gerente"] : []),
-    "Banco",
+    "Banco destino",
     "Referencia",
     "Cuenta destino",
     "Monto Bs",
@@ -251,7 +251,7 @@ function addDepositos(ws: ExcelJS.Worksheet, campana: Campana, totalCampana: Res
     ws.getRow(filaEncabezado + 1 + i).values = {
       fecha: isoToExcelDate(d.fecha),
       gerente: d.gerenteNombre,
-      banco: d.banco,
+      banco: d.bancoDestino,
       referencia: d.referencia,
       cuenta: d.cuentaDestino,
       montoBs: num(d.montoBs),

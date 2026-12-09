@@ -20,6 +20,7 @@ export const SIN_DESTINO: DestinoDraft = { sel: "", nombre: "", saldo: "" };
 export const depositoVacio = (fecha: string): DepositoDraft => ({
   fecha,
   banco: "",
+  bancoDestino: "",
   referencia: "",
   cuentaDestino: "",
   montoBs: "",
@@ -27,7 +28,7 @@ export const depositoVacio = (fecha: string): DepositoDraft => ({
   observaciones: "",
 });
 
-export const CAMPOS_OCR: CamposDeposito[] = ["fecha", "banco", "referencia", "cuentaDestino", "montoBs"];
+export const CAMPOS_OCR: CamposDeposito[] = ["fecha", "banco", "bancoDestino", "referencia", "cuentaDestino", "montoBs"];
 export const camposOcr = (d: DepositoDraft): Record<CamposDeposito, string> =>
   Object.fromEntries(CAMPOS_OCR.map((k) => [k, d[k]])) as Record<CamposDeposito, string>;
 
@@ -81,7 +82,7 @@ export function useDepositoForm({ inicial, data, asignacion, depositoId }: Opcio
 
   // Aviso de referencia duplicada.
   useEffect(() => {
-    const banco = draft.banco.trim();
+    const banco = draft.banco.trim() || draft.bancoDestino.trim();
     const ref = draft.referencia.trim();
     if (!banco || !ref) {
       setDuplicados([]);
@@ -100,11 +101,11 @@ export function useDepositoForm({ inicial, data, asignacion, depositoId }: Opcio
       alive = false;
       clearTimeout(t);
     };
-  }, [draft.banco, draft.referencia, depositoId]);
+  }, [draft.banco, draft.bancoDestino, draft.referencia, depositoId]);
 
   // Aviso de posible repetido (Provincial: misma cédula, fecha y monto). No bloquea.
   useEffect(() => {
-    const banco = draft.banco.trim();
+    const banco = draft.banco.trim() || draft.bancoDestino.trim();
     const referencia = draft.referencia.trim();
     const montoBs = parseMonto(draft.montoBs);
     if (!banco || !referencia || !draft.fecha || !montoBs) {
@@ -124,7 +125,7 @@ export function useDepositoForm({ inicial, data, asignacion, depositoId }: Opcio
       alive = false;
       clearTimeout(t);
     };
-  }, [draft.banco, draft.referencia, draft.fecha, draft.montoBs, depositoId]);
+  }, [draft.banco, draft.bancoDestino, draft.referencia, draft.fecha, draft.montoBs, depositoId]);
 
   // Cálculos en vivo, excluyendo este mismo depósito si se está editando.
   const view = useMemo(() => buildCampanaView(data.asignaciones, data.depositos.filter((d) => d.id !== depositoId)), [data, depositoId]);

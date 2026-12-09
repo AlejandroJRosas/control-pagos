@@ -12,7 +12,7 @@ it("registrar un depósito actualiza lo pagado del gerente", async () => {
   const s = await seedBasico(db); // Ana, saldo 100; tasa 2026-03-02 = 36,5
   const { user } = await renderApp(`/asignaciones/${s.asignacionId}/depositos/nuevo`, { db, hoy: "2026-03-02" });
   await screen.findByText(/36,50 Bs\/USD/);
-  await user.type(screen.getByLabelText("Banco de origen"), "Banesco");
+  await user.type(screen.getByLabelText("Banco destino"), "Banesco");
   await user.type(screen.getByLabelText("Referencia bancaria"), "123");
   await user.type(screen.getByLabelText("Monto en Bs"), "3650");
   await user.type(screen.getByLabelText("Cuenta destino"), "0102");
@@ -53,7 +53,7 @@ it("un duplicado no se guarda: se actualiza el existente o se descarta con Ctrl+
   const { user } = await renderApp(`/asignaciones/${s.asignacionId}/depositos/nuevo`, { db, hoy: "2026-03-02" });
   await screen.findByText(/36,50 Bs\/USD/);
   const escribir = async () => {
-    await user.type(screen.getByLabelText("Banco de origen"), "Banesco");
+    await user.type(screen.getByLabelText("Banco destino"), "Banesco");
     await user.type(screen.getByLabelText("Referencia bancaria"), "0123");
     await user.type(screen.getByLabelText("Monto en Bs"), "7300");
     await user.type(screen.getByLabelText("Cuenta destino"), "0102");
@@ -98,7 +98,7 @@ it("guardar con errores lleva al primer campo con error y lo resalta", async () 
   await screen.findByText(/36,50 Bs\/USD/);
   await user.type(screen.getByLabelText("Referencia bancaria"), "123");
   await user.click(screen.getByRole("button", { name: "Guardar" }));
-  const banco = screen.getByLabelText("Banco de origen");
+  const banco = screen.getByLabelText("Banco destino");
   await waitFor(() => expect(banco).toHaveFocus());
   expect(banco.closest("[data-error]")).toHaveClass("resaltar-error");
 });
@@ -109,7 +109,7 @@ it("un posible repetido del Provincial avisa pero deja guardar", async () => {
   await createDeposito(db, s.asignacionId, depositoBase(s.tasaId, { banco: "Provincial", referencia: "12345678", montoBs: "3650" }));
   const { user } = await renderApp(`/asignaciones/${s.asignacionId}/depositos/nuevo`, { db, hoy: "2026-03-02" });
   await screen.findByText(/36,50 Bs\/USD/);
-  await user.type(screen.getByLabelText("Banco de origen"), "Provincial");
+  await user.type(screen.getByLabelText("Banco destino"), "Provincial");
   await user.type(screen.getByLabelText("Referencia bancaria"), "V-12.345.678");
   await user.type(screen.getByLabelText("Monto en Bs"), "3650");
   await user.type(screen.getByLabelText("Cuenta destino"), "0102");

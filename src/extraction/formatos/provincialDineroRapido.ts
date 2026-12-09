@@ -32,11 +32,13 @@ export const provincialDineroRapido: Reconocedor<CamposDeposito> = {
     const r: Partial<Record<CamposDeposito, CampoCrudo>> = { banco: crudo("Provincial", "constante") };
     const ref = digitos(valorDeEtiqueta(filas, "Referencia"));
     const tel = celular(valorDeEtiqueta(filas, "Número celular"));
+    const bancoDest = valorDeEtiqueta(filas, "Banco");
     const campos = {
       montoBs: monto(filas),
       fecha: fecha(filas),
       referencia: ref ? crudo(ref, "heuristica") : undefined,
       cuentaDestino: tel ? crudo(tel, "etiqueta") : undefined,
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
     };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;

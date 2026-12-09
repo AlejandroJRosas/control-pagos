@@ -102,12 +102,12 @@ export function DepositoCampos({ f, data, asignacion, gerentes, bancos, disabled
             </div>
           </Field>
         </div>
-        <Field id="d-banco" label="Banco de origen" error={errors.banco}>
+        <Field id="d-banco" label="Banco destino" error={errors.bancoDestino}>
           <BuscadorTexto
             id="d-banco"
-            className={confClass(form.auto.confianza.banco)}
-            value={draft.banco}
-            onChange={(v) => set("banco", v)}
+            className={confClass(form.auto.confianza.bancoDestino)}
+            value={draft.bancoDestino}
+            onChange={(v) => set("bancoDestino", v)}
             sugerencias={bancos}
             disabled={disabled}
           />

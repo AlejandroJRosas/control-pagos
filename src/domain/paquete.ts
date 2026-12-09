@@ -12,7 +12,7 @@ export type AsignacionPaquete = {
   jefe?: JefePaquete | null;
 };
 export type DepositoPaquete = {
-  uuid: string; asignacionUuid: string; fecha: string; banco: string; referencia: string; cuentaDestino: string; montoBs: string;
+  uuid: string; asignacionUuid: string; fecha: string; banco: string; bancoDestino: string; referencia: string; cuentaDestino: string; montoBs: string;
   observaciones: string | null; tasaFecha: string; creadoEn: string; actualizadoEn: string; imagen: string | null; // nombre dentro de imagenes/
   /** uuids de depósitos de otra instalación vinculados a este (duplicados resueltos): así quien recibe lo reconoce aunque solo tenga uno de ellos. */
   equivalentes: string[];
@@ -140,6 +140,7 @@ export function leerPaquete(texto_: string): Paquete {
       asignacionUuid: uuid(x.asignacionUuid),
       fecha: fecha(x.fecha),
       banco: texto(x.banco),
+      bancoDestino: x.bancoDestino === undefined ? "" : texto(x.bancoDestino), // los archivos anteriores no lo traen
       referencia: texto(x.referencia),
       cuentaDestino: texto(x.cuentaDestino),
       montoBs: monto(x.montoBs),

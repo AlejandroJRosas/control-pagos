@@ -1,3 +1,4 @@
+import { bancoPorCodigo } from "@/domain/bancos";
 import { claveComparacion } from "@/domain/texto";
 import { valorDeEtiqueta, type Fila } from "../filas";
 import { fechaDesdeDmy } from "../normalizar";
@@ -38,11 +39,13 @@ export const bdtTransferencia: Reconocedor<CamposDeposito> = {
     const r: Partial<Record<CamposDeposito, CampoCrudo>> = { banco: crudo("Banco Digital de los Trabajadores", "constante") };
     const ref = digitos(valorDeEtiqueta(filas, "Número de referencia"));
     const beneficiario = valorDeEtiqueta(filas, "Nombre del Beneficiario");
+    const bancoDest = bancoPorCodigo(valorDeEtiqueta(filas, "Cuenta a Acreditar"));
     const campos = {
       montoBs: monto(filas),
       fecha: fecha(filas),
       referencia: ref ? crudo(ref, "etiqueta") : undefined,
       cuentaDestino: beneficiario ? crudo(beneficiario, "etiqueta") : undefined,
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
     };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;

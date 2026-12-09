@@ -19,6 +19,7 @@ export type Deposito = {
   tasaId: number;
   fecha: string;
   banco: string;
+  bancoDestino: string;
   referencia: string;
   cuentaDestino: string;
   montoBs: string;
@@ -34,6 +35,7 @@ export type Duplicado = {
   asignacionId: number;
   fecha: string;
   banco: string;
+  bancoDestino?: string;
   referencia: string;
   montoBs: string;
   observaciones: string | null;
@@ -43,7 +45,7 @@ export type Duplicado = {
   campanaEstado: "activa" | "cerrada";
 };
 
-const SEL = `SELECT id, asignacion_id AS asignacionId, tasa_id AS tasaId, fecha, banco, referencia, cuenta_destino AS cuentaDestino,
+const SEL = `SELECT id, asignacion_id AS asignacionId, tasa_id AS tasaId, fecha, banco, banco_destino AS bancoDestino, referencia, cuenta_destino AS cuentaDestino,
   monto_bs AS montoBs, observaciones, imagen_path AS imagenPath, creado_en AS creadoEn, actualizado_en AS actualizadoEn, uuid FROM depositos`;
 
 export async function getDeposito(db: SqlDriver, id: number): Promise<Deposito | null> {
@@ -68,16 +70,25 @@ async function assertTasaDeLaFecha(db: SqlDriver, v: DepositoGuardar): Promise<v
 
 /** Lo que se guarda es el nombre canónico del banco (o el escrito, si no se reconoce) y el unificado de la cuenta destino. */
 async function conNombresCanonicos(db: SqlDriver, v: DepositoGuardar): Promise<DepositoGuardar> {
-  return { ...v, banco: bancoCanonico(v.banco, await bancosConocidos(db)) ?? v.banco, cuentaDestino: cuentaCanonica(v.cuentaDestino, await aliasCuentas(db)) };
+  const conocidos = await bancosConocidos(db);
+  return {
+    ...v,
+    banco: bancoCanonico(v.banco, conocidos) ?? v.banco,
+    bancoDestino: bancoCanonico(v.bancoDestino, conocidos) ?? v.bancoDestino,
+    cuentaDestino: cuentaCanonica(v.cuentaDestino, await aliasCuentas(db)),
+  };
 }
+
+/** Banco con el que se identifica el pago para duplicados: el de origen si existe (OCR), o el destino si se registró a mano / Excel. */
+const bancoParaClave = (d: { banco: string; bancoDestino?: string }): string => d.banco.trim() || d.bancoDestino?.trim() || "";
 
 /** No puede haber dos depósitos con el mismo banco y referencia (`claveDuplicado`). */
 async function assertNoDuplicado(db: SqlDriver, v: DepositoGuardar, excludeId?: number): Promise<void> {
-  const [d] = await findDuplicados(db, v.banco, v.referencia, excludeId);
+  const [d] = await findDuplicados(db, bancoParaClave(v), v.referencia, excludeId);
   if (d) {
     throw new DomainError(
       "DUPLICADO",
-      `Ya existe un depósito de ${d.banco} con la referencia ${d.referencia} (${formatFecha(d.fecha)}, ${d.gerenteNombre}, ${d.campanaNombre})`,
+      `Ya existe un depósito de ${bancoParaClave(d)} con la referencia ${d.referencia} (${formatFecha(d.fecha)}, ${d.gerenteNombre}, ${d.campanaNombre})`,
     );
   }
 }
@@ -95,9 +106,9 @@ export async function createDeposito(
   await assertNoDuplicado(db, v);
   const now = nowIso();
   const r = await db.execute(
-    `INSERT INTO depositos (asignacion_id, tasa_id, fecha, banco, referencia, cuenta_destino, monto_bs, observaciones, imagen_path, creado_en, actualizado_en, uuid)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [asignacionId, v.tasaId, v.fecha, v.banco, v.referencia, v.cuentaDestino, v.montoBs, v.observaciones, v.imagenPath,
+    `INSERT INTO depositos (asignacion_id, tasa_id, fecha, banco, banco_destino, referencia, cuenta_destino, monto_bs, observaciones, imagen_path, creado_en, actualizado_en, uuid)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [asignacionId, v.tasaId, v.fecha, v.banco, v.bancoDestino, v.referencia, v.cuentaDestino, v.montoBs, v.observaciones, v.imagenPath,
       meta?.creadoEn ?? now, meta?.actualizadoEn ?? now, meta?.uuid ?? crypto.randomUUID()],
   );
   return r.lastInsertId;
@@ -119,11 +130,11 @@ export async function updateDeposito(db: SqlDriver, id: number, v: DepositoGuard
   await assertTasaDeLaFecha(db, v);
   v = await conNombresCanonicos(db, v);
   // Un duplicado que ya existía (de antes de esta regla) se puede seguir editando mientras no cambie su banco o referencia.
-  if (claveDuplicado(v.banco, v.referencia) !== claveDuplicado(actual.banco, actual.referencia)) await assertNoDuplicado(db, v, id);
+  if (claveDuplicado(bancoParaClave(v), v.referencia) !== claveDuplicado(bancoParaClave(actual), actual.referencia)) await assertNoDuplicado(db, v, id);
   await db.execute(
-    `UPDATE depositos SET tasa_id = ?, fecha = ?, banco = ?, referencia = ?, cuenta_destino = ?, monto_bs = ?,
+    `UPDATE depositos SET tasa_id = ?, fecha = ?, banco = ?, banco_destino = ?, referencia = ?, cuenta_destino = ?, monto_bs = ?,
        observaciones = ?, imagen_path = ?, actualizado_en = ?, asignacion_id = ? WHERE id = ?`,
-    [v.tasaId, v.fecha, v.banco, v.referencia, v.cuentaDestino, v.montoBs, v.observaciones, v.imagenPath, meta?.actualizadoEn ?? nowIso(), meta?.asignacionId ?? actual.asignacionId, id],
+    [v.tasaId, v.fecha, v.banco, v.bancoDestino, v.referencia, v.cuentaDestino, v.montoBs, v.observaciones, v.imagenPath, meta?.actualizadoEn ?? nowIso(), meta?.asignacionId ?? actual.asignacionId, id],
   );
 }
 
@@ -177,9 +188,9 @@ export async function restaurarDepositos(db: SqlDriver, e: Eliminados): Promise<
   try {
     for (const d of e.depositos) {
       await db.execute(
-        `INSERT INTO depositos (id, asignacion_id, tasa_id, fecha, banco, referencia, cuenta_destino, monto_bs, observaciones, imagen_path, creado_en, actualizado_en, uuid)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [d.id, d.asignacionId, d.tasaId, d.fecha, d.banco, d.referencia, d.cuentaDestino, d.montoBs, d.observaciones, d.imagenPath, d.creadoEn, d.actualizadoEn, d.uuid],
+        `INSERT INTO depositos (id, asignacion_id, tasa_id, fecha, banco, banco_destino, referencia, cuenta_destino, monto_bs, observaciones, imagen_path, creado_en, actualizado_en, uuid)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [d.id, d.asignacionId, d.tasaId, d.fecha, d.banco, d.bancoDestino, d.referencia, d.cuentaDestino, d.montoBs, d.observaciones, d.imagenPath, d.creadoEn, d.actualizadoEn, d.uuid],
       );
       insertados.push(d.id);
     }
@@ -203,7 +214,7 @@ export async function restaurarDepositos(db: SqlDriver, e: Eliminados): Promise<
 /** Clave de comparación: sin mayúsculas, acentos ni espacios (SQLite `lower` solo pliega ASCII). */
 export { claveComparacion };
 
-const SELECT_DUPLICADO = `SELECT d.id, d.asignacion_id AS asignacionId, d.fecha, d.banco, d.referencia, d.monto_bs AS montoBs, d.observaciones,
+const SELECT_DUPLICADO = `SELECT d.id, d.asignacion_id AS asignacionId, d.fecha, d.banco, d.banco_destino AS bancoDestino, d.referencia, d.monto_bs AS montoBs, d.observaciones,
             d.imagen_path AS imagenPath, g.nombre AS gerenteNombre, c.nombre AS campanaNombre, c.estado AS campanaEstado
      FROM depositos d
      JOIN asignaciones a ON a.id = d.asignacion_id
@@ -223,7 +234,7 @@ export async function findPosiblesRepetidos(
   const clave = clavePosibleRepetido(banco, d.referencia, d.fecha, d.montoBs);
   if (!clave) return [];
   const rows = await db.select<Duplicado>(`${SELECT_DUPLICADO} WHERE d.fecha = ? AND d.id != ? ORDER BY d.id`, [d.fecha, excludeId ?? -1]);
-  return rows.filter((r) => clavePosibleRepetido(r.banco, r.referencia, r.fecha, r.montoBs) === clave);
+  return rows.filter((r) => clavePosibleRepetido(bancoParaClave(r), r.referencia, r.fecha, r.montoBs) === clave);
 }
 
 export async function findDuplicados(db: SqlDriver, banco: string, referencia: string, excludeId?: number): Promise<Duplicado[]> {
@@ -236,11 +247,17 @@ export async function findDuplicados(db: SqlDriver, banco: string, referencia: s
   );
   const clave = claveDuplicado(banco, referencia);
   if (!clave) return [];
-  return rows.filter((r) => claveDuplicado(r.banco, r.referencia) === clave);
+  return rows.filter((r) => claveDuplicado(bancoParaClave(r), r.referencia) === clave);
 }
 
 export async function listBancosUsados(db: SqlDriver): Promise<string[]> {
-  const rows = await db.select<{ banco: string }>("SELECT DISTINCT trim(banco) AS banco FROM depositos ORDER BY banco COLLATE NOCASE");
+  const rows = await db.select<{ banco: string }>(
+    `SELECT DISTINCT banco FROM (
+       SELECT trim(banco_destino) AS banco FROM depositos WHERE trim(banco_destino) <> ''
+       UNION
+       SELECT trim(banco) AS banco FROM depositos WHERE trim(banco) <> ''
+     ) ORDER BY banco COLLATE NOCASE`,
+  );
   return rows.map((r) => r.banco);
 }
 

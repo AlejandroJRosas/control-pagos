@@ -26,7 +26,7 @@ export async function loadGerenteData(db: SqlDriver, gerenteId: number): Promise
     [gerenteId],
   );
   const depositos = await db.select<DepositoData>(
-    `SELECT d.id, d.asignacion_id AS asignacionId, d.fecha, d.creado_en AS creadoEn, d.banco, d.referencia,
+    `SELECT d.id, d.asignacion_id AS asignacionId, d.fecha, d.creado_en AS creadoEn, d.banco, d.banco_destino AS bancoDestino, d.referencia,
             d.cuenta_destino AS cuentaDestino, d.monto_bs AS montoBs, d.tasa_id AS tasaId, t.valor AS tasaValor,
             d.observaciones, d.imagen_path AS imagenPath, t.imagen_path AS tasaImagenPath
      FROM depositos d

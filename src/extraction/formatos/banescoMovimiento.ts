@@ -1,3 +1,4 @@
+import { bancoPorCodigo } from "@/domain/bancos";
 import type { Fila } from "../filas";
 import { fechaDesdeDmy } from "../normalizar";
 import type { CampoCrudo, CamposDeposito, Reconocedor } from "../tipos";
@@ -47,11 +48,14 @@ export const banescoMovimiento: Reconocedor<CamposDeposito> = {
     const i = indiceFecha(filas);
     const fecha = i >= 0 ? RE_FECHA.exec(filas[i].texto.trim())?.[1] : undefined;
     const monto = filas.map((f) => RE_MONTO.exec(f.texto)?.[1]).find(Boolean);
+    const codBanco = filas.map((f) => /^TRFMB\s+(\d{4})\b/i.exec(f.texto.trim())?.[1]).find(Boolean);
+    const bancoDest = bancoPorCodigo(codBanco);
     const campos = {
       montoBs: monto ? montoBs(monto, "etiqueta") : undefined,
       fecha: fecha && fechaDesdeDmy(fecha) ? crudo(fecha, "etiqueta") : undefined,
       referencia: i >= 0 ? referencia(filas, i) : undefined,
       cuentaDestino: beneficiario(filas, i),
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
     };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;

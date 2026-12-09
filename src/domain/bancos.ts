@@ -12,6 +12,7 @@ export const BANCOS_SUGERIDOS = [
   "Banesco",
   "Banfanb",
   "Banplus",
+  "BFC",
   "Bicentenario",
   "Caroní",
   "BNC",
@@ -26,6 +27,39 @@ export const BANCOS_SUGERIDOS = [
   "Venezolano de Crédito",
   "Venezuela",
 ];
+
+/** Códigos SUDEBAN de 4 dígitos (los primeros 4 de una cuenta bancaria venezolana) → nombre canónico en `BANCOS_SUGERIDOS`. */
+export const BANCOS_POR_CODIGO: Record<string, string> = {
+  "0102": "Venezuela",
+  "0104": "Venezolano de Crédito",
+  "0105": "Mercantil",
+  "0108": "Provincial",
+  "0114": "Bancaribe",
+  "0115": "Exterior",
+  "0128": "Caroní",
+  "0134": "Banesco",
+  "0137": "Sofitasa",
+  "0138": "Plaza",
+  "0151": "BFC",
+  "0156": "100% Banco",
+  "0157": "Del Sur",
+  "0163": "Banco del Tesoro",
+  "0168": "Bancrecer",
+  "0169": "R4",
+  "0171": "Activo",
+  "0172": "Bancamiga",
+  "0174": "Banplus",
+  "0175": "Banco Digital de los Trabajadores",
+  "0177": "Banfanb",
+  "0191": "BNC",
+};
+
+/** Banco a partir de su código SUDEBAN de 4 dígitos (o de un número de cuenta que empiece por él). */
+export function bancoPorCodigo(texto: string | null | undefined): string | null {
+  if (!texto) return null;
+  const m = /(?<!\d)(01\d{2})/.exec(texto);
+  return m ? (BANCOS_POR_CODIGO[m[1]] ?? null) : null;
+}
 
 export function sugerenciasBancos(usados: string[]): string[] {
   const porClave = new Map<string, string>();
@@ -79,6 +113,34 @@ export function bancoCanonico(nombre: string, conocidos: BancosConocidos = new M
   for (const b of [...BANCOS_SUGERIDOS, ...Object.values(ALIAS)]) if (claveComparacion(b) === k) return b;
   for (const [alias, banco] of Object.entries(ALIAS)) if (claveComparacion(alias) === k) return banco;
   return conocidos.get(k) ?? null;
+}
+
+const SUFIJOS_BANCO = /\b(banco\s+universal|banco\s+microfinanciero|banco\s+comercial|s\.?\s*a\.?\s*c\.?\s*a\.?|c\.?\s*a\.?|s\.?\s*a\.?)\b/gi;
+
+/** Extrae el nombre canónico de un banco a partir de un texto OCR (código SUDEBAN, razón social o nombre parcial). */
+export function bancoDesdeTexto(texto: string | null | undefined): string | null {
+  if (!texto) return null;
+  const porCod = bancoPorCodigo(texto);
+  if (porCod) return porCod;
+  const directo = bancoCanonico(texto);
+  if (directo) return directo;
+  const limpio = texto.replace(SUFIJOS_BANCO, " ").replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ%\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (limpio) {
+    const canon = bancoCanonico(limpio);
+    if (canon) return canon;
+  }
+  const clave = claveComparacion(texto);
+  if (!clave) return null;
+  const candidatos: [string, string][] = [
+    ...BANCOS_SUGERIDOS.map((b): [string, string] => [claveComparacion(b), b]),
+    ...Object.entries(ALIAS).map(([a, b]): [string, string] => [claveComparacion(a), b]),
+  ]
+    .filter(([k]) => k.length >= 3)
+    .sort((a, b) => b[0].length - a[0].length);
+  for (const [k, b] of candidatos) {
+    if (clave.includes(k)) return b;
+  }
+  return null;
 }
 
 /** Bancos cuya referencia no identifica un pago (el Provincial entrega la cédula): no tienen clave de duplicado. */

@@ -45,7 +45,14 @@ export const bdvOtrosBancos: Reconocedor<CamposDeposito> = {
   extrae(filas) {
     const r: Partial<Record<CamposDeposito, CampoCrudo>> = { banco: crudo("Venezuela", "constante") };
     const nombre = valorDeEtiqueta(filas, "Nombre");
-    const campos = { montoBs: monto(filas), fecha: fecha(filas), referencia: referencia(filas), cuentaDestino: nombre ? crudo(nombre, "etiqueta") : undefined };
+    const bancoDest = valorDeEtiqueta(filas, "Banco");
+    const campos = {
+      montoBs: monto(filas),
+      fecha: fecha(filas),
+      referencia: referencia(filas),
+      cuentaDestino: nombre ? crudo(nombre, "etiqueta") : undefined,
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
+    };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;
   },

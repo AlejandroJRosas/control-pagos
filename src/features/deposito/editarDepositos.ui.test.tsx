@@ -18,8 +18,8 @@ async function preparar() {
 type Db = Awaited<ReturnType<typeof preparar>>["db"];
 const deposito = async (db: Db, referencia: string) =>
   (
-    await db.select<{ cuentaDestino: string; banco: string; observaciones: string | null }>(
-      "SELECT cuenta_destino AS cuentaDestino, banco, observaciones FROM depositos WHERE referencia = ?",
+    await db.select<{ cuentaDestino: string; bancoDestino: string; observaciones: string | null }>(
+      "SELECT cuenta_destino AS cuentaDestino, banco_destino AS bancoDestino, observaciones FROM depositos WHERE referencia = ?",
       [referencia],
     )
   )[0];
@@ -38,17 +38,17 @@ it("filtra por cuenta destino, marca todos y les cambia la cuenta, el banco y ag
   expect(within(dialogo).getByText("Editar 2 depósitos")).toBeInTheDocument();
   expect(within(dialogo).getByRole("button", { name: "Guardar en 2" })).toBeDisabled();
   await user.type(within(dialogo).getByLabelText("Cuenta destino"), "Juan Pérez");
-  await user.type(within(dialogo).getByLabelText("Banco"), "BDV");
+  await user.type(within(dialogo).getByLabelText("Banco destino"), "BDV");
   await user.type(within(dialogo).getByLabelText("Agregar a las observaciones"), "pagado por la hermana");
   await user.click(within(dialogo).getByRole("button", { name: "Guardar en 2" }));
 
   expect(await screen.findByText("2 depósitos actualizados")).toBeInTheDocument();
-  expect(await deposito(db, "111")).toEqual({ cuentaDestino: "Juan Pérez", banco: "Venezuela", observaciones: "pagado por la hermana" });
+  expect(await deposito(db, "111")).toEqual({ cuentaDestino: "Juan Pérez", bancoDestino: "Venezuela", observaciones: "pagado por la hermana" });
   expect((await deposito(db, "333")).cuentaDestino).toBe("Juan Pérez");
-  expect((await deposito(db, "333")).banco).toBe("Banesco");
+  expect((await deposito(db, "333")).bancoDestino).toBe("Banesco");
 
   await user.click(screen.getByRole("button", { name: "Deshacer" }));
-  await waitFor(async () => expect(await deposito(db, "111")).toEqual({ cuentaDestino: "0414-1234567", banco: "Bco de Vzla", observaciones: null }));
+  await waitFor(async () => expect(await deposito(db, "111")).toEqual({ cuentaDestino: "0414-1234567", bancoDestino: "Bco de Vzla", observaciones: null }));
 });
 
 it("después de guardar se desmarcan los depósitos editados (al elegir otros no se suman)", async () => {

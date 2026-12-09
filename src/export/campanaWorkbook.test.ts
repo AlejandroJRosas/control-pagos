@@ -13,6 +13,7 @@ const dep = (id: number, asignacionId: number, fecha: string, montoBs: string): 
   fecha,
   creadoEn: `2026-01-01T00:00:0${id}.000Z`,
   banco: "Banesco",
+  bancoDestino: "Banesco",
   referencia: `00${id}`,
   cuentaDestino: "0102",
   montoBs,

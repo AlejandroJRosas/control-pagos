@@ -11,6 +11,7 @@ export type DepositoData = {
   fecha: string;
   creadoEn: string;
   banco: string;
+  bancoDestino: string;
   referencia: string;
   cuentaDestino: string;
   montoBs: string;
@@ -151,10 +152,10 @@ export function estadoGerente(r: Resumen): EstadoGerente {
   return restante.lte(0) ? "completo" : "en-curso";
 }
 
-/** Búsqueda libre: referencia, banco, cuenta, gerente, observaciones y montos (con o sin separadores). */
+/** Búsqueda libre: referencia, banco destino, cuenta, gerente, observaciones y montos (con o sin separadores). */
 export function coincideTexto(d: DepositoCalculado, texto: string): boolean {
   return coincideBusqueda(
-    [d.referencia, d.banco, d.cuentaDestino, d.gerenteNombre, d.observaciones ?? ""],
+    [d.referencia, d.bancoDestino, d.cuentaDestino, d.gerenteNombre, d.observaciones ?? ""],
     [formatNumberVE(d.montoBs), formatNumberVE(d.usd)],
     texto,
   );
@@ -195,7 +196,7 @@ export function filtrarDepositos(
     .filter(
       (d) =>
         (!porGerente || d.gerenteId === f.gerenteId) &&
-        (!banco || d.banco.trim().toLowerCase() === banco) &&
+        (!banco || d.bancoDestino.trim().toLowerCase() === banco) &&
         (!cuenta || d.cuentaDestino.trim().toLowerCase() === cuenta) &&
         (!f.desde || d.fecha >= f.desde) &&
         (!f.hasta || d.fecha <= f.hasta) &&

@@ -44,6 +44,7 @@ it("detecta duplicados sin distinguir mayúsculas ni espacios, excluyendo el pro
       asignacionId: s.asignacionId,
       fecha: "2026-03-02",
       banco: "Banesco",
+      bancoDestino: "Banesco",
       referencia: " 123 ",
       montoBs: "3650",
       observaciones: null,

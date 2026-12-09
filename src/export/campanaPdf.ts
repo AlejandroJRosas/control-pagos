@@ -175,7 +175,7 @@ function tablaResumen(view: CampanaView): Content {
 
 function tablaDepositos(g: GerenteResumen, deps: DepositoCalculado[]): Content {
   const body: TableCell[][] = [
-    [enc("Fecha"), enc("Banco"), enc("Referencia"), enc("Cuenta destino"), enc("Monto Bs", true), enc("Tasa", true), enc("USD", true), enc("Saldo", true)],
+    [enc("Fecha"), enc("Banco destino"), enc("Referencia"), enc("Cuenta destino"), enc("Monto Bs", true), enc("Tasa", true), enc("USD", true), enc("Saldo", true)],
   ];
   if (deps.length === 0) {
     body.push([
@@ -186,7 +186,7 @@ function tablaDepositos(g: GerenteResumen, deps: DepositoCalculado[]): Content {
     for (const d of deps) {
       body.push([
         formatFecha(d.fecha),
-        d.banco,
+        d.bancoDestino,
         { text: d.referencia, wordBreak: "break-all" },
         { text: d.cuentaDestino, fontSize: 7, wordBreak: "break-all" },
         monto(d.montoBs),

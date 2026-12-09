@@ -17,12 +17,21 @@ export async function unificarBancos(db: SqlDriver): Promise<number> {
     const r = await db.execute("UPDATE depositos SET banco = ?, actualizado_en = ? WHERE banco = ?", [canonico, nowIso(), banco]);
     cambiados += r.rowsAffected;
   }
-  const borradores = await db.select<{ banco: string | null }>("SELECT DISTINCT json_extract(borrador, '$.draft.banco') AS banco FROM cola_depositos");
-  for (const { banco } of borradores) {
-    if (!banco) continue;
+  const bancosDestino = await db.select<{ banco: string }>("SELECT DISTINCT banco_destino AS banco FROM depositos");
+  for (const { banco } of bancosDestino) {
     const canonico = bancoCanonico(banco, conocidos);
     if (!canonico || canonico === banco) continue;
-    await db.execute("UPDATE cola_depositos SET borrador = json_set(borrador, '$.draft.banco', ?) WHERE json_extract(borrador, '$.draft.banco') = ?", [canonico, banco]);
+    const r = await db.execute("UPDATE depositos SET banco_destino = ?, actualizado_en = ? WHERE banco_destino = ?", [canonico, nowIso(), banco]);
+    cambiados += r.rowsAffected;
+  }
+  for (const ruta of ["$.draft.banco", "$.draft.bancoDestino"]) {
+    const borradores = await db.select<{ banco: string | null }>(`SELECT DISTINCT json_extract(borrador, '${ruta}') AS banco FROM cola_depositos`);
+    for (const { banco } of borradores) {
+      if (!banco) continue;
+      const canonico = bancoCanonico(banco, conocidos);
+      if (!canonico || canonico === banco) continue;
+      await db.execute(`UPDATE cola_depositos SET borrador = json_set(borrador, '${ruta}', ?) WHERE json_extract(borrador, '${ruta}') = ?`, [canonico, banco]);
+    }
   }
   return cambiados;
 }

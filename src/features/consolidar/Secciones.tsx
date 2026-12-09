@@ -70,7 +70,7 @@ export function Nuevos({
               return (
                 <TableRow key={d.uuid}>
                   <TableCell className="tabular-nums">{formatFecha(d.fecha)}</TableCell>
-                  <TableCell>{d.banco}</TableCell>
+                  <TableCell>{d.bancoDestino || d.banco}</TableCell>
                   <TableCell className="font-mono">{d.referencia}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatBs(d.montoBs)}</TableCell>
                   <TableCell className="text-right tabular-nums">{valor ? formatUsd(toUsd(d.montoBs, valor)) : "—"}</TableCell>
@@ -157,7 +157,7 @@ export function PosiblesRepetidos({
 }
 
 const ETIQUETAS: Record<Campo, string> = {
-  fecha: "Fecha", banco: "Banco", referencia: "Referencia", cuentaDestino: "Cuenta destino", montoBs: "Monto", observaciones: "Observaciones", gerente: "Gerente",
+  fecha: "Fecha", banco: "Banco de origen", bancoDestino: "Banco destino", referencia: "Referencia", cuentaDestino: "Cuenta destino", montoBs: "Monto", observaciones: "Observaciones", gerente: "Gerente",
 };
 
 function valorCampo(campo: Campo, v: string | null): string {
@@ -180,9 +180,9 @@ function Cambios({ cambios }: { cambios: Cambio[] }) {
   );
 }
 
-const titulo = (d: { banco: string; referencia: string }) => (
+const titulo = (d: { banco: string; bancoDestino?: string; referencia: string }) => (
   <>
-    {d.banco} · Ref. <span className="font-mono">{d.referencia}</span>
+    {d.bancoDestino || d.banco} · Ref. <span className="font-mono">{d.referencia}</span>
   </>
 );
 
@@ -243,14 +243,14 @@ export function Eliminaciones({
             <TableRow key={e.remotoUuid}>
               <TableCell>
                 <Casilla
-                  aria-label={`Eliminar ${e.local.banco} ${e.local.referencia}`}
+                  aria-label={`Eliminar ${e.local.bancoDestino || e.local.banco} ${e.local.referencia}`}
                   checked={eliminar.has(e.remotoUuid)}
                   onChange={(ev) => onMarcar([e.remotoUuid], ev.target.checked)}
                 />
               </TableCell>
               <TableCell>{nombreDe(e.local.asignacionId)}</TableCell>
               <TableCell className="tabular-nums">{formatFecha(e.local.fecha)}</TableCell>
-              <TableCell>{e.local.banco}</TableCell>
+              <TableCell>{e.local.bancoDestino || e.local.banco}</TableCell>
               <TableCell className="font-mono">{e.local.referencia}</TableCell>
               <TableCell className="text-right tabular-nums">{formatBs(e.local.montoBs)}</TableCell>
             </TableRow>
@@ -295,7 +295,7 @@ function Elegir({
   );
 }
 
-const CAMPOS_CONFLICTO: Exclude<Campo, "gerente">[] = ["fecha", "banco", "referencia", "cuentaDestino", "montoBs", "observaciones"];
+const CAMPOS_CONFLICTO: Exclude<Campo, "gerente">[] = ["fecha", "bancoDestino", "referencia", "cuentaDestino", "montoBs", "observaciones"];
 
 function Version({ titulo, valores, distintos, elegida }: { titulo: string; valores: Record<Campo, string | null>; distintos: Set<Campo>; elegida: boolean }) {
   return (

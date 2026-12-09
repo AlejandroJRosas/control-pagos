@@ -1,3 +1,4 @@
+import { bancoPorCodigo } from "@/domain/bancos";
 import { claveComparacion } from "@/domain/texto";
 import { valorDeEtiqueta, type Fila } from "../filas";
 import type { CampoCrudo, CamposDeposito, Reconocedor } from "../tipos";
@@ -33,11 +34,13 @@ export const caroniPagos: Reconocedor<CamposDeposito> = {
     const ref = digitos(valorDeEtiqueta(filas, "Número de Referencia"));
     const fecha = fechaDma(valorDeEtiqueta(filas, "Fecha y Hora de Operación"));
     const tel = celular(valorDeEtiqueta(filas, "Cuenta / Tarjeta Destino / Tlf"));
+    const bancoDest = valorDeEtiqueta(filas, "Banco Destino Fondos") ?? bancoPorCodigo(valorDeEtiqueta(filas, "Cuenta / Tarjeta Destino / Tlf"));
     const campos = {
       montoBs: monto(filas),
       fecha: fecha ? crudo(fecha, "etiqueta") : undefined,
       referencia: ref ? crudo(ref, "etiqueta") : undefined,
       cuentaDestino: tel ? crudo(tel, "etiqueta") : undefined,
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
     };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;

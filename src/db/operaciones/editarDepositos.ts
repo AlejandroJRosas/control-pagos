@@ -17,9 +17,9 @@ import { claveComparacion } from "@/domain/texto";
  * Lo que se cambia en todos los marcados; lo que no viene (o viene vacío) queda como estaba. `nota` se agrega a las observaciones.
  * `recordarCuentas`: nombres viejos de cuenta destino que el usuario confirmó como variantes de la nueva.
  */
-export type CambiosLote = { cuentaDestino?: string; banco?: string; fecha?: string; nota?: string; recordarCuentas?: string[] };
+export type CambiosLote = { cuentaDestino?: string; bancoDestino?: string; banco?: string; fecha?: string; nota?: string; recordarCuentas?: string[] };
 
-type Previo = Pick<Deposito, "id" | "banco" | "cuentaDestino" | "fecha" | "tasaId" | "observaciones" | "actualizadoEn">;
+type Previo = Pick<Deposito, "id" | "banco" | "bancoDestino" | "cuentaDestino" | "fecha" | "tasaId" | "observaciones" | "actualizadoEn">;
 /** Cómo estaba todo antes (para deshacer con `restaurarEditados`): los depósitos y los alias de banco y de cuenta que se tocaron (null = no había). */
 export type Editados = { depositos: Previo[]; alias: { alias: string; banco: string | null }[]; cuentas: PrevioAliasCuenta[] };
 
@@ -39,10 +39,11 @@ async function assertEditable(db: SqlDriver, asignacionId: number): Promise<void
 export async function editarDepositos(db: SqlDriver, ids: number[], cambios: CambiosLote): Promise<Editados> {
   const cuentaEscrita = cambios.cuentaDestino?.trim() || null;
   const cuenta = cuentaEscrita && cuentaCanonica(cuentaEscrita, await aliasCuentas(db));
+  const bancoDestinoEscrito = cambios.bancoDestino?.trim() || null;
   const bancoEscrito = cambios.banco?.trim() || null;
   const fecha = cambios.fecha || null;
   const nota = cambios.nota?.trim() || null;
-  if (!cuenta && !bancoEscrito && !fecha && !nota) throw new DomainError("VALIDACION", "Indica qué cambiar");
+  if (!cuenta && !bancoDestinoEscrito && !bancoEscrito && !fecha && !nota) throw new DomainError("VALIDACION", "Indica qué cambiar");
   if (ids.length === 0) throw new DomainError("VALIDACION", "Elige al menos un depósito");
 
   const previos: Deposito[] = [];
@@ -65,9 +66,11 @@ export async function editarDepositos(db: SqlDriver, ids: number[], cambios: Cam
 
   const conocidos = await bancosConocidos(db);
   const banco = bancoEscrito ? (bancoCanonico(bancoEscrito, conocidos) ?? bancoEscrito) : null;
+  const bancoDestino = bancoDestinoEscrito ? (bancoCanonico(bancoDestinoEscrito, conocidos) ?? bancoDestinoEscrito) : null;
   const nuevos = previos.map((d) => ({
     ...d,
     banco: banco ?? d.banco,
+    bancoDestino: bancoDestino ?? d.bancoDestino,
     cuentaDestino: cuenta ?? d.cuentaDestino,
     fecha: fecha ?? d.fecha,
     tasaId: tasaId ?? d.tasaId,
@@ -100,14 +103,17 @@ export async function editarDepositos(db: SqlDriver, ids: number[], cambios: Cam
 
   // Alias: el nombre viejo de cada marcado → el banco nuevo, si este se conoce y el viejo no es ya un banco de la lista fija.
   const alias: Editados["alias"] = [];
-  if (banco && bancoCanonico(banco, conocidos)) {
-    for (const viejo of new Set(previos.map((d) => d.banco))) {
+  const registrarAlias = async (nuevoBanco: string | null, viejos: string[]) => {
+    if (!nuevoBanco || !bancoCanonico(nuevoBanco, conocidos)) return;
+    for (const viejo of new Set(viejos)) {
       const clave = claveComparacion(viejo);
-      if (!clave || clave === claveComparacion(banco) || bancoCanonico(viejo) || alias.some((a) => a.alias === clave)) continue;
+      if (!clave || clave === claveComparacion(nuevoBanco) || bancoCanonico(viejo) || alias.some((a) => a.alias === clave)) continue;
       const [fila] = await db.select<{ banco: string }>("SELECT banco FROM bancos_alias WHERE alias = ?", [clave]);
       alias.push({ alias: clave, banco: fila?.banco ?? null });
     }
-  }
+  };
+  await registrarAlias(banco, previos.map((d) => d.banco));
+  await registrarAlias(bancoDestino, previos.map((d) => d.bancoDestino));
 
   const ahora = nowIso();
   const hechos: Previo[] = [];
@@ -117,7 +123,7 @@ export async function editarDepositos(db: SqlDriver, ids: number[], cambios: Cam
       await escribir(db, { ...d, actualizadoEn: ahora });
       hechos.push(previo(previos.find((p) => p.id === d.id) as Deposito));
     }
-    for (const a of alias) await guardarAliasBanco(db, a.alias, banco as string);
+    for (const a of alias) await guardarAliasBanco(db, a.alias, (bancoDestino ?? banco) as string);
     if (cuenta && cambios.recordarCuentas?.length) cuentas = await recordarVariantesCuenta(db, cambios.recordarCuentas, cuenta);
   } catch (err) {
     for (const p of hechos) await escribir(db, p);
@@ -127,9 +133,10 @@ export async function editarDepositos(db: SqlDriver, ids: number[], cambios: Cam
   return { depositos: previos.map(previo), alias, cuentas };
 }
 
-const previo = ({ id, banco, cuentaDestino, fecha, tasaId, observaciones, actualizadoEn }: Deposito): Previo => ({
+const previo = ({ id, banco, bancoDestino, cuentaDestino, fecha, tasaId, observaciones, actualizadoEn }: Deposito): Previo => ({
   id,
   banco,
+  bancoDestino,
   cuentaDestino,
   fecha,
   tasaId,
@@ -138,8 +145,9 @@ const previo = ({ id, banco, cuentaDestino, fecha, tasaId, observaciones, actual
 });
 
 function escribir(db: SqlDriver, d: Previo) {
-  return db.execute("UPDATE depositos SET banco = ?, cuenta_destino = ?, fecha = ?, tasa_id = ?, observaciones = ?, actualizado_en = ? WHERE id = ?", [
+  return db.execute("UPDATE depositos SET banco = ?, banco_destino = ?, cuenta_destino = ?, fecha = ?, tasa_id = ?, observaciones = ?, actualizado_en = ? WHERE id = ?", [
     d.banco,
+    d.bancoDestino,
     d.cuentaDestino,
     d.fecha,
     d.tasaId,

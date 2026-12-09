@@ -105,7 +105,7 @@ function Comparar({ campanaId, grupos }: { campanaId: number; grupos: DepositoDu
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <div className="text-lg font-semibold">
-            {g[0].banco} · Ref. <span className="font-mono">{g[0].referencia}</span>
+            {g[0].bancoDestino || g[0].banco} · Ref. <span className="font-mono">{g[0].referencia}</span>
           </div>
           <div className="text-sm text-muted-foreground">
             Grupo {i + 1} de {grupos.length} · {g.length} depósitos

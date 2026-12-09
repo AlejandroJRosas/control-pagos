@@ -1,3 +1,4 @@
+import { bancoPorCodigo } from "@/domain/bancos";
 import { valorDebajo, type Fila } from "../filas";
 import { fechaDesdeDmy } from "../normalizar";
 import type { CampoCrudo, CamposDeposito, Reconocedor } from "../tipos";
@@ -28,6 +29,12 @@ function telefono(filas: Fila[]): CampoCrudo | undefined {
   return tel ? crudo(tel, "etiqueta") : undefined;
 }
 
+function bancoDestino(filas: Fila[]): CampoCrudo | undefined {
+  const cod = /BANCO\s*:?\s*(\d{4})/i.exec(valorDebajo(filas, "Detalle de la Operación") ?? "")?.[1];
+  const b = bancoPorCodigo(cod);
+  return b ? crudo(b, "etiqueta") : undefined;
+}
+
 export const bncMovimiento: Reconocedor<CamposDeposito> = {
   id: "bnc-movimiento",
   detecta(filas) {
@@ -42,6 +49,7 @@ export const bncMovimiento: Reconocedor<CamposDeposito> = {
       fecha: fecha(filas),
       referencia: referencia(filas),
       cuentaDestino: telefono(filas),
+      bancoDestino: bancoDestino(filas),
     };
     for (const [k, c] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (c) r[k] = c;
     return r;

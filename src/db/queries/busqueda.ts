@@ -15,6 +15,7 @@ export type DepositoEncontrado = {
   id: number;
   fecha: string;
   banco: string;
+  bancoDestino: string;
   referencia: string;
   montoBs: string;
   usd: string;
@@ -56,7 +57,7 @@ export async function buscarGlobal(db: SqlDriver, texto: string): Promise<Result
 
   const depositos: DepositoEncontrado[] = [];
   const filasDepositos = await db.select<Omit<DepositoEncontrado, "usd"> & { cuentaDestino: string; observaciones: string | null; tasaValor: string }>(
-    `SELECT d.id, d.fecha, d.banco, d.referencia, d.monto_bs AS montoBs, d.cuenta_destino AS cuentaDestino, d.observaciones,
+    `SELECT d.id, d.fecha, d.banco, d.banco_destino AS bancoDestino, d.referencia, d.monto_bs AS montoBs, d.cuenta_destino AS cuentaDestino, d.observaciones,
             t.valor AS tasaValor, a.id AS asignacionId, g.nombre AS gerenteNombre, c.id AS campanaId, c.nombre AS campanaNombre
      FROM depositos d
      JOIN asignaciones a ON a.id = d.asignacion_id
@@ -68,7 +69,7 @@ export async function buscarGlobal(db: SqlDriver, texto: string): Promise<Result
   for (const { cuentaDestino, observaciones, tasaValor, ...d } of filasDepositos) {
     if (depositos.length >= MAX.depositos) break;
     const usd = toUsd(d.montoBs, tasaValor);
-    if (coincideBusqueda([d.referencia, d.banco, cuentaDestino, observaciones ?? ""], [formatNumberVE(d.montoBs), formatNumberVE(usd)], texto)) {
+    if (coincideBusqueda([d.referencia, d.bancoDestino, cuentaDestino, observaciones ?? ""], [formatNumberVE(d.montoBs), formatNumberVE(usd)], texto)) {
       depositos.push({ ...d, usd });
     }
   }

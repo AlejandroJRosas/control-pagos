@@ -6,7 +6,7 @@ import type { CamposDeposito } from "@/extraction/tipos";
 /** Lo que un borrador no sabe por sí solo: depende de lo registrado y del resto de la cola. */
 export type ContextoIncidencia = { duplicado: boolean; posibleRepetido: boolean; faltaTasa: boolean };
 
-const CAMPOS: CamposDeposito[] = ["fecha", "banco", "referencia", "cuentaDestino", "montoBs"];
+const CAMPOS: CamposDeposito[] = ["fecha", "bancoDestino", "referencia", "cuentaDestino", "montoBs"];
 const CONFIANZA_MINIMA = 0.9;
 
 /** Por qué un pendiente de la cola merece una mirada antes de darle "Hecho" (vacío = nada que revisar). */
@@ -15,7 +15,7 @@ export function motivosBorrador(formato: string | null, b: BorradorDeposito, ctx
   const motivos: string[] = [];
   if (formato === null) motivos.push("No se reconoció el comprobante");
   if (!draft.fecha) motivos.push("Falta la fecha");
-  if (!draft.banco.trim()) motivos.push("Falta el banco");
+  if (!(draft.bancoDestino ?? "").trim()) motivos.push("Falta el banco destino");
   if (!draft.referencia.trim()) motivos.push("Falta la referencia");
   if (!parseMonto(draft.montoBs)) motivos.push("Falta el monto");
   const destino = validateDestino(b.destino);

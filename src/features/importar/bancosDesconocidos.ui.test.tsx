@@ -51,7 +51,7 @@ it("pregunta una sola vez por un banco que está en dos archivos y lo aplica a t
   expect(await aliasGuardados(db)).toEqual([{ alias: "bancoxyz", banco: "Bancamiga" }]);
 
   await r.user.click(screen.getAllByRole("button", { name: "Importar 1 depósito(s)" })[0]);
-  await waitFor(async () => expect((await db.select("SELECT id FROM depositos WHERE banco = 'Bancamiga'")).length).toBe(1));
+  await waitFor(async () => expect((await db.select("SELECT id FROM depositos WHERE banco_destino = 'Bancamiga'")).length).toBe(1));
 });
 
 it("una importación posterior con el mismo nombre ya no pregunta", async () => {
@@ -82,7 +82,7 @@ it("\"Es un banco nuevo\" deja el nombre del archivo y tampoco vuelve a pregunta
   expect(await aliasGuardados(db)).toEqual([{ alias: "bancoxyz", banco: "BANCO XYZ" }]);
 
   await r.user.click(screen.getByRole("button", { name: "Importar 1 depósito(s)" }));
-  await waitFor(async () => expect((await db.select("SELECT id FROM depositos WHERE banco = 'BANCO XYZ'")).length).toBe(1));
+  await waitFor(async () => expect((await db.select("SELECT id FROM depositos WHERE banco_destino = 'BANCO XYZ'")).length).toBe(1));
 
   await subir(r, await excel("dos.xlsx", "banco xyz", "222"));
   expect(await screen.findByRole("button", { name: "Importar 1 depósito(s)" })).toBeInTheDocument();

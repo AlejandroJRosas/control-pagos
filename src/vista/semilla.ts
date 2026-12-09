@@ -79,6 +79,7 @@ export async function sembrar(db: SqlDriver): Promise<void> {
       await createDeposito(db, asig[i], {
         fecha,
         banco: BANCOS[Math.floor(r() * BANCOS.length)],
+        bancoDestino: BANCOS[Math.floor(r() * BANCOS.length)],
         referencia: String(ref++),
         cuentaDestino: CUENTAS[k % 2],
         montoBs: (usd * Number(tasa.valor)).toFixed(2),

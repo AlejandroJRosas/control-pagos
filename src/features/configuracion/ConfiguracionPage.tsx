@@ -30,6 +30,7 @@ import { CopiaDrive } from "./CopiaDrive";
 import { MensajesWhatsApp } from "./MensajesWhatsApp";
 import { AvisoCumpleanosCard } from "./AvisoCumpleanosCard";
 import { CuentasDestinoCard } from "./CuentasDestinoCard";
+import { CompletarBancoDestinoCard } from "./CompletarBancoDestinoCard";
 
 const tamano = (bytes: number) =>
   bytes < 1024 * 1024 ? `${formatNumberVE(bytes / 1024, 0)} KB` : `${formatNumberVE(bytes / 1024 / 1024, 1)} MB`;
@@ -196,6 +197,7 @@ export function ConfiguracionPage() {
               )}
             </CardContent>
           </Card>
+          <CompletarBancoDestinoCard />
           <CopiaDrive />
         </TabsContent>
         <TabsContent value="mensajes" className="min-w-0 space-y-6">

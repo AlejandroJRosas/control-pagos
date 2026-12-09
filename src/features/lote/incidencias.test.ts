@@ -8,10 +8,10 @@ const completo = (): BorradorDeposito => {
   const b = borradorDepositoVacio("a:1");
   return {
     ...b,
-    draft: { ...b.draft, fecha: "2026-03-02", banco: "Banesco", referencia: "77", cuentaDestino: "0102", montoBs: "3.650" },
+    draft: { ...b.draft, fecha: "2026-03-02", banco: "Banesco", bancoDestino: "Banesco", referencia: "77", cuentaDestino: "0102", montoBs: "3.650" },
     auto: {
-      estado: { fecha: "ocr", banco: "ocr", referencia: "ocr", cuentaDestino: "ocr", montoBs: "ocr" },
-      confianza: { fecha: 0.95, banco: 0.95, referencia: 0.95, cuentaDestino: 0.95, montoBs: 0.95 },
+      estado: { fecha: "ocr", banco: "ocr", bancoDestino: "ocr", referencia: "ocr", cuentaDestino: "ocr", montoBs: "ocr" },
+      confianza: { fecha: 0.95, banco: 0.95, bancoDestino: 0.95, referencia: 0.95, cuentaDestino: 0.95, montoBs: 0.95 },
     },
   };
 };
@@ -26,7 +26,7 @@ it("sin formato no se reconoció el comprobante", () => {
 
 it("avisa de lo que falta", () => {
   const motivos = motivosBorrador("bdv", borradorDepositoVacio(), limpio);
-  expect(motivos).toEqual(["Falta la fecha", "Falta el banco", "Falta la referencia", "Falta el monto", "Falta el gerente"]);
+  expect(motivos).toEqual(["Falta la fecha", "Falta el banco destino", "Falta la referencia", "Falta el monto", "Falta el gerente"]);
 });
 
 it("un campo del OCR con poca confianza se revisa; si lo tocó la usuaria, no", () => {

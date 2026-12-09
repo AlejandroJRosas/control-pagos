@@ -20,6 +20,7 @@ const opcional = (s: string): string | null => s.trim() || null;
 export type DepositoDraft = {
   fecha: string;
   banco: string;
+  bancoDestino: string;
   referencia: string;
   cuentaDestino: string;
   montoBs: string;
@@ -30,6 +31,7 @@ export type DepositoDraft = {
 export type DepositoValido = {
   fecha: string;
   banco: string;
+  bancoDestino: string;
   referencia: string;
   cuentaDestino: string;
   montoBs: string;
@@ -40,7 +42,7 @@ export type DepositoValido = {
 export function validateDeposito(d: DepositoDraft): Result<DepositoValido, keyof DepositoDraft> {
   const errors: Errors<keyof DepositoDraft> = {};
   if (!isValidIsoDate(d.fecha)) errors.fecha = "Fecha inválida";
-  if (!d.banco.trim()) errors.banco = "Indica el banco de origen";
+  if (!d.bancoDestino.trim()) errors.bancoDestino = "Indica el banco destino";
   if (!d.referencia.trim()) errors.referencia = "Indica la referencia bancaria";
   if (!d.cuentaDestino.trim()) errors.cuentaDestino = "Indica la cuenta destino";
   const monto = positivo(d.montoBs);
@@ -49,6 +51,7 @@ export function validateDeposito(d: DepositoDraft): Result<DepositoValido, keyof
   return finish(errors, () => ({
     fecha: d.fecha,
     banco: d.banco.trim(),
+    bancoDestino: d.bancoDestino.trim(),
     referencia: d.referencia.trim(),
     cuentaDestino: d.cuentaDestino.trim(),
     montoBs: monto as string,

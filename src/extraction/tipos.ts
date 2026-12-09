@@ -1,6 +1,6 @@
 import type { Fila } from "./filas";
 
-export type CamposDeposito = "fecha" | "banco" | "referencia" | "cuentaDestino" | "montoBs";
+export type CamposDeposito = "fecha" | "banco" | "bancoDestino" | "referencia" | "cuentaDestino" | "montoBs";
 export type CamposTasa = "fecha" | "valor";
 
 /** Texto tal como lo halló un reconocedor, con cómo lo halló (define la confianza). */

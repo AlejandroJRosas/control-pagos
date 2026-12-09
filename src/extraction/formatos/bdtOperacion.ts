@@ -34,11 +34,13 @@ export const bdtOperacion: Reconocedor<CamposDeposito> = {
     const r: Partial<Record<CamposDeposito, CampoCrudo>> = { banco: crudo("Banco Digital de los Trabajadores", "constante") };
     const ref = digitos(valorDebajo(filas, "Referencia"));
     const fecha = fechaDma(valorDebajo(filas, "Fecha operación") ?? valorDebajo(filas, "Fecha"));
+    const bancoDest = valorDebajo(filas, "Banco destino");
     const campos = {
       montoBs: monto(filas),
       fecha: fecha ? crudo(fecha, "etiqueta") : undefined,
       referencia: ref ? crudo(ref, "etiqueta") : undefined,
       cuentaDestino: telefono(filas),
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
     };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;

@@ -12,7 +12,7 @@ async function conCola(n: number) {
   const s = await seedBasico(db); // Ana en Marzo
   for (let i = 1; i <= n; i++) {
     const b = borradorDepositoVacio();
-    await encolarDeposito(db, s.campanaId, { imagenPath: `imagenes/${i}.png`, nombreArchivo: `${i}.png`, borrador: { ...b, draft: { ...b.draft, banco: `Banco ${i}` } } });
+    await encolarDeposito(db, s.campanaId, { imagenPath: `imagenes/${i}.png`, nombreArchivo: `${i}.png`, borrador: { ...b, draft: { ...b.draft, banco: `Banco ${i}`, bancoDestino: `Banco ${i}` } } });
   }
   return { db, s };
 }

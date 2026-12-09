@@ -30,7 +30,7 @@ export type ItemColaTasa = Base & { borrador: BorradorTasa; tasaId: number | nul
 type Encolar<B> = { imagenPath: string; nombreArchivo: string | null; borrador: B };
 
 export const borradorDepositoVacio = (sel = ""): BorradorDeposito => ({
-  draft: { fecha: "", banco: "", referencia: "", cuentaDestino: "", montoBs: "", observaciones: "" },
+  draft: { fecha: "", banco: "", bancoDestino: "", referencia: "", cuentaDestino: "", montoBs: "", observaciones: "" },
   destino: { sel, nombre: "", saldo: "" },
   auto: autollenadoNuevo(),
 });
@@ -48,6 +48,13 @@ const sel = (t: Tabla) =>
 
 type Fila = Record<string, unknown> & { borrador: string };
 const parse = <T>(r: Fila): T => ({ ...r, borrador: JSON.parse(r.borrador) }) as T;
+const parseDeposito = (r: Fila): ItemColaDeposito => {
+  const item = parse<ItemColaDeposito>(r);
+  if (item.borrador?.draft && item.borrador.draft.bancoDestino === undefined) {
+    item.borrador.draft.bancoDestino = "";
+  }
+  return item;
+};
 
 async function insertar(db: SqlDriver, t: Tabla, v: Encolar<unknown>, campanaId?: number): Promise<number> {
   const filtro = campanaId === undefined ? "" : " WHERE campana_id = ?";
@@ -137,12 +144,12 @@ export async function encolarDeposito(db: SqlDriver, campanaId: number, v: Encol
 
 export async function listColaDepositos(db: SqlDriver, campanaId: number): Promise<ItemColaDeposito[]> {
   const rows = await db.select<Fila>(`${sel(DEP)} WHERE campana_id = ? ORDER BY orden, id`, [campanaId]);
-  return rows.map((r) => parse<ItemColaDeposito>(r));
+  return rows.map(parseDeposito);
 }
 
 export async function getItemColaDeposito(db: SqlDriver, id: number): Promise<ItemColaDeposito | null> {
   const row = await getFila(db, DEP, id);
-  return row ? parse<ItemColaDeposito>(row) : null;
+  return row ? parseDeposito(row) : null;
 }
 
 /** `formato` sin indicar = no se cambia. */

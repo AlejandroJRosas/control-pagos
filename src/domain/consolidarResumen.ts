@@ -43,8 +43,8 @@ export function resumenConsolidacion(
     const tasaValor = tasaParaFecha(plan, d, tasas, n.tasa.fecha);
     if (tasaValor === null) return;
     depositos.push({
-      id: -(i + 1), asignacionId: n.asignacionId, fecha: n.remoto.fecha, creadoEn: n.remoto.creadoEn, banco: n.remoto.banco, referencia: n.remoto.referencia,
-      cuentaDestino: n.remoto.cuentaDestino, montoBs: n.remoto.montoBs, tasaId: 0, tasaValor, observaciones: n.remoto.observaciones, imagenPath: null,
+      id: -(i + 1), asignacionId: n.asignacionId, fecha: n.remoto.fecha, creadoEn: n.remoto.creadoEn, banco: n.remoto.banco, bancoDestino: n.remoto.bancoDestino,
+      referencia: n.remoto.referencia, cuentaDestino: n.remoto.cuentaDestino, montoBs: n.remoto.montoBs, tasaId: 0, tasaValor, observaciones: n.remoto.observaciones, imagenPath: null,
     });
   });
   // Las agregadas: antes en cero y sin depósitos; después con el monto del archivo (con su id provisional, como sus nuevos).

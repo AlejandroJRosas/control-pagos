@@ -15,7 +15,7 @@ it("Ctrl+Enter no da Hecho con un diálogo abierto; cerrado, sí", async () => {
   await encolarDeposito(db, s.campanaId, {
     imagenPath: "imagenes/x.png",
     nombreArchivo: "x.png",
-    borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco: "Banesco", referencia: "77", cuentaDestino: "0102", montoBs: "3.650" } },
+    borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco: "Banesco", bancoDestino: "Banesco", referencia: "77", cuentaDestino: "0102", montoBs: "3.650" } },
   });
   const { user } = await renderApp(`/campanas/${s.campanaId}/revision`, { db, hoy: "2026-03-02" });
   await screen.findByText(/36,50 Bs\/USD/);
@@ -40,7 +40,7 @@ it("un comprobante duplicado no se da por Hecho y Ctrl+D lo descarta de una vez"
   await encolarDeposito(db, s.campanaId, {
     imagenPath: "imagenes/x.png",
     nombreArchivo: "x.png",
-    borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco: "Banesco", referencia: "77", cuentaDestino: "0102", montoBs: "3.650" } },
+    borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco: "Banesco", bancoDestino: "Banesco", referencia: "77", cuentaDestino: "0102", montoBs: "3.650" } },
   });
   const { user } = await renderApp(`/campanas/${s.campanaId}/revision`, { db, hoy: "2026-03-02" });
   expect(await screen.findByText("Este depósito ya está registrado")).toBeInTheDocument();
@@ -59,7 +59,7 @@ it("un borrador del Provincial igual a uno registrado avisa y Hecho lo guarda", 
   await encolarDeposito(db, s.campanaId, {
     imagenPath: "imagenes/x.png",
     nombreArchivo: "x.png",
-    borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco: "Provincial", referencia: "12345678", cuentaDestino: "0102", montoBs: "3.650" } },
+    borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco: "Provincial", bancoDestino: "Bancamiga", referencia: "12345678", cuentaDestino: "0102", montoBs: "3.650" } },
   });
   const { user } = await renderApp(`/campanas/${s.campanaId}/revision`, { db, hoy: "2026-03-02" });
   expect(await screen.findByText(/Posible repetido: ya hay un pago del Provincial/)).toBeInTheDocument();
@@ -79,7 +79,7 @@ it("el filtro de incidencias deja solo lo dudoso, ↓ no sale de lo visible y lo
     const id = await encolarDeposito(db, s.campanaId, {
       imagenPath: "imagenes/x.png",
       nombreArchivo: `${banco}.png`,
-      borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco, referencia, cuentaDestino: "0102", montoBs } },
+      borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco, bancoDestino: banco, referencia, cuentaDestino: "0102", montoBs } },
     });
     await db.execute("UPDATE cola_depositos SET formato = 'bdv' WHERE id = ?", [id]);
   };
@@ -117,7 +117,7 @@ it("Hecho en el último con incidencias sigue con los demás pendientes en vez d
     const id = await encolarDeposito(db, s.campanaId, {
       imagenPath: "imagenes/x.png",
       nombreArchivo: `${banco}.png`,
-      borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco, referencia, cuentaDestino: "0102", montoBs } },
+      borrador: { ...b, draft: { ...b.draft, fecha: "2026-03-02", banco, bancoDestino: banco, referencia, cuentaDestino: "0102", montoBs } },
     });
     await db.execute("UPDATE cola_depositos SET formato = 'bdv' WHERE id = ?", [id]);
   };

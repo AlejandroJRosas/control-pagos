@@ -33,5 +33,5 @@ it("tras importar un archivo, el pago del Provincial que el otro archivo tambié
   await r.user.click(screen.getAllByRole("button", { name: "Importar 1 depósito(s)" })[0]);
   await waitFor(() => expect(screen.getByText("Importar 0 depósito(s)")).toBeInTheDocument());
   expect(screen.queryByRole("button", { name: "Importar 1 depósito(s)" })).not.toBeInTheDocument();
-  expect((await db.select("SELECT id FROM depositos WHERE banco = 'Provincial'")).length).toBe(1);
+  expect((await db.select("SELECT id FROM depositos WHERE banco_destino = 'Provincial'")).length).toBe(1);
 });

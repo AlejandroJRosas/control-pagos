@@ -64,7 +64,7 @@ const NUMERICAS: Col[] = ["montoBs", "tasa", "usd", "saldo"];
 const COLUMNAS: Columnas<FilaDeposito, Ordenable> = {
   fecha: { tipo: "texto", valor: (d) => d.fecha },
   gerente: { tipo: "texto", valor: (d) => d.gerenteNombre },
-  banco: { tipo: "texto", valor: (d) => d.banco },
+  banco: { tipo: "texto", valor: (d) => d.bancoDestino },
   referencia: { tipo: "texto", valor: (d) => d.referencia },
   cuenta: { tipo: "texto", valor: (d) => d.cuentaDestino },
   montoBs: { tipo: "decimal", valor: (d) => d.montoBs },
@@ -91,7 +91,7 @@ function Celda({ col, d }: { col: Col; d: FilaDeposito }) {
     case "gerente":
       return <TableCell>{d.gerenteNombre}</TableCell>;
     case "banco":
-      return <TableCell>{d.banco}</TableCell>;
+      return <TableCell>{d.bancoDestino}</TableCell>;
     case "referencia":
       return <TableCell className="font-mono">{d.referencia}</TableCell>;
     case "cuenta":
@@ -290,7 +290,7 @@ export function DepositosTable({ filas, mostrarGerente, saldoLabel, contexto, to
   const etiquetas: Record<Col, string> = {
     fecha: "Fecha",
     gerente: "Gerente",
-    banco: "Banco",
+    banco: "Banco destino",
     referencia: "Referencia",
     cuenta: "Cuenta destino",
     montoBs: "Monto Bs",

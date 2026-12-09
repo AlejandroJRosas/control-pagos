@@ -4,6 +4,7 @@ import { validateCampana, validateDeposito, validateDestino, validateGerente, va
 const draft = (o: Partial<DepositoDraft> = {}): DepositoDraft => ({
   fecha: "2026-03-02",
   banco: " Banesco ",
+  bancoDestino: " Mercantil ",
   referencia: " 0012345 ",
   cuentaDestino: "0102-0000-00-0000000000",
   montoBs: "3.650,00",
@@ -19,6 +20,7 @@ describe("validateDeposito", () => {
       value: {
         fecha: "2026-03-02",
         banco: "Banesco",
+        bancoDestino: "Mercantil",
         referencia: "0012345",
         cuentaDestino: "0102-0000-00-0000000000",
         montoBs: "3650",
@@ -29,10 +31,10 @@ describe("validateDeposito", () => {
   });
 
   it("reporta cada campo inválido", () => {
-    const r = validateDeposito(draft({ fecha: "", banco: "", referencia: " ", cuentaDestino: "", montoBs: "0", tasaId: null }));
+    const r = validateDeposito(draft({ fecha: "", banco: "", bancoDestino: "", referencia: " ", cuentaDestino: "", montoBs: "0", tasaId: null }));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(Object.keys(r.errors).sort()).toEqual(["banco", "cuentaDestino", "fecha", "montoBs", "referencia", "tasaId"]);
+    expect(Object.keys(r.errors).sort()).toEqual(["bancoDestino", "cuentaDestino", "fecha", "montoBs", "referencia", "tasaId"]);
   });
 });
 

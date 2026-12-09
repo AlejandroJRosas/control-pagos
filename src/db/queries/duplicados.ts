@@ -7,6 +7,7 @@ export type DepositoDuplicado = {
   fecha: string;
   creadoEn: string;
   banco: string;
+  bancoDestino: string;
   referencia: string;
   cuentaDestino: string;
   montoBs: string;
@@ -22,7 +23,7 @@ export type DepositoDuplicado = {
 /** Grupos de depósitos duplicados (mismo banco y referencia) con al menos uno en la campaña; pueden incluir los de otras. */
 export async function loadDuplicadosCampana(db: SqlDriver, campanaId: number): Promise<DepositoDuplicado[][]> {
   const rows = await db.select<DepositoDuplicado>(
-    `SELECT d.id, d.asignacion_id AS asignacionId, d.fecha, d.creado_en AS creadoEn, d.banco, d.referencia,
+    `SELECT d.id, d.asignacion_id AS asignacionId, d.fecha, d.creado_en AS creadoEn, d.banco, d.banco_destino AS bancoDestino, d.referencia,
             d.cuenta_destino AS cuentaDestino, d.monto_bs AS montoBs, t.valor AS tasaValor, d.observaciones,
             d.imagen_path AS imagenPath, g.nombre AS gerenteNombre, c.id AS campanaId, c.nombre AS campanaNombre,
             c.estado AS campanaEstado

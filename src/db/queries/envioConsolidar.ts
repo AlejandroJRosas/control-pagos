@@ -11,7 +11,7 @@ export async function cargarEnvio(db: SqlDriver, campanaId: number): Promise<Dat
     [campanaId],
   );
   const depositos = await db.select<Omit<DatosEnvio["depositos"][number], "equivalentes"> & { id: number }>(
-    `SELECT d.id, d.uuid, a.uuid AS asignacionUuid, d.asignacion_id AS asignacionId, d.fecha, d.banco, d.referencia, d.cuenta_destino AS cuentaDestino,
+    `SELECT d.id, d.uuid, a.uuid AS asignacionUuid, d.asignacion_id AS asignacionId, d.fecha, d.banco, d.banco_destino AS bancoDestino, d.referencia, d.cuenta_destino AS cuentaDestino,
             d.monto_bs AS montoBs, d.observaciones, t.fecha AS tasaFecha, t.valor AS tasaValor, d.creado_en AS creadoEn,
             d.actualizado_en AS actualizadoEn, d.imagen_path AS imagenPath
      FROM depositos d JOIN asignaciones a ON a.id = d.asignacion_id JOIN tasas t ON t.id = d.tasa_id

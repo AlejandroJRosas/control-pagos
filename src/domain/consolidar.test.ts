@@ -82,11 +82,11 @@ const asigLocal = (id: number, gerenteNombre: string, saldoUsd: string): Asignac
   id, uuid: `l${id}`, gerenteId: id, gerenteUuid: `g${id}`, gerenteNombre, saldoUsd, ultimoEnvio: null, ultimoRecibo: ULTIMO, jefeId: null,
 });
 const rem = (o: Partial<DepositoPaquete> = {}): DepositoPaquete => ({
-  uuid: "r1", asignacionUuid: "ra", fecha: "2026-03-04", banco: "Banesco", referencia: "111", cuentaDestino: "0134", montoBs: "1000",
+  uuid: "r1", asignacionUuid: "ra", fecha: "2026-03-04", banco: "Banesco", bancoDestino: o.banco ?? "Banesco", referencia: "111", cuentaDestino: "0134", montoBs: "1000",
   observaciones: null, tasaFecha: "2026-03-04", creadoEn: "2026-03-04T10:00:00.000Z", actualizadoEn: "2026-03-04T10:00:00.000Z", imagen: null, equivalentes: [], ...o,
 });
 const loc = (o: Partial<DepositoLocal> = {}): DepositoLocal => ({
-  id: 1, uuid: "r1", asignacionId: 10, campanaId: 1, campanaNombre: "Marzo", fecha: "2026-03-04", banco: "Banesco", referencia: "111",
+  id: 1, uuid: "r1", asignacionId: 10, campanaId: 1, campanaNombre: "Marzo", fecha: "2026-03-04", banco: "Banesco", bancoDestino: o.banco ?? "Banesco", referencia: "111",
   cuentaDestino: "0134", montoBs: "1000.00", observaciones: null, imagenPath: null, actualizadoEn: "2026-03-04T10:00:00.000Z", ...o,
 });
 const paq = (depositos: DepositoPaquete[], o: Partial<Paquete> = {}): Paquete => ({

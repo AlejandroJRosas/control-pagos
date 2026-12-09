@@ -1,3 +1,4 @@
+import { bancoPorCodigo } from "@/domain/bancos";
 import { claveComparacion } from "@/domain/texto";
 import { valorDeEtiqueta, type Fila } from "../filas";
 import type { CampoCrudo, CamposDeposito, Reconocedor } from "../tipos";
@@ -46,7 +47,14 @@ export const bdvOperacion: Reconocedor<CamposDeposito> = {
   },
   extrae(filas) {
     const r: Partial<Record<CamposDeposito, CampoCrudo>> = { banco: crudo("Venezuela", "constante") };
-    const campos = { montoBs: monto(filas), referencia: referencia(filas), cuentaDestino: cuentaDestino(filas) };
+    const cuenta = cuentaDestino(filas);
+    const bancoDest = bancoPorCodigo(cuenta?.texto);
+    const campos = {
+      montoBs: monto(filas),
+      referencia: referencia(filas),
+      cuentaDestino: cuenta,
+      bancoDestino: bancoDest ? crudo(bancoDest, "etiqueta") : undefined,
+    };
     for (const [k, v] of Object.entries(campos) as [CamposDeposito, CampoCrudo | undefined][]) if (v) r[k] = v;
     return r;
   },

@@ -68,7 +68,7 @@ export function HojaEstadoCuenta({ gerenteNombre, campanaNombre, fechaCorte, res
         <thead>
           <tr className="bg-neutral-100">
             <th className={th}>Fecha</th>
-            <th className={th}>Banco</th>
+            <th className={th}>Banco destino</th>
             <th className={th}>Referencia</th>
             <th className={`${th} ${num}`}>Monto Bs</th>
             <th className={`${th} ${num}`}>Tasa</th>
@@ -87,7 +87,7 @@ export function HojaEstadoCuenta({ gerenteNombre, campanaNombre, fechaCorte, res
             filas.map((d) => (
               <tr key={d.id}>
                 <td className={td}>{formatFecha(d.fecha)}</td>
-                <td className={td}>{d.banco}</td>
+                <td className={td}>{d.bancoDestino}</td>
                 <td className={`${td} font-mono`}>{d.referencia}</td>
                 <td className={`${td} ${num}`}>{formatNumberVE(d.montoBs)}</td>
                 <td className={`${td} ${num}`}>{formatTasa(d.tasaValor)}</td>

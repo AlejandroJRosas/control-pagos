@@ -6,9 +6,9 @@ import { borradorDepositoVacio, encolarDeposito } from "@/db/repos/cola";
 import { renderApp } from "@/testing/renderApp";
 
 const COLA = [
-  { banco: "Banco 1", referencia: "000123456", montoBs: "1.500,00" },
-  { banco: "Banco 2", referencia: "987654", montoBs: "12.345,50" },
-  { banco: "Banco 3", referencia: "555", montoBs: "800,00" },
+  { banco: "Banco 1", bancoDestino: "Banco 1", referencia: "000123456", montoBs: "1.500,00" },
+  { banco: "Banco 2", bancoDestino: "Banco 2", referencia: "987654", montoBs: "12.345,50" },
+  { banco: "Banco 3", bancoDestino: "Banco 3", referencia: "555", montoBs: "800,00" },
 ];
 
 async function conCola() {

@@ -15,6 +15,7 @@ const dep = (o: DepIn): DepositoData => {
     id: seq,
     creadoEn: `2026-01-01T00:00:${String(seq).padStart(2, "0")}.000Z`,
     banco: "Banesco",
+    bancoDestino: o.banco ?? "Banesco",
     referencia: `REF${seq}`,
     cuentaDestino: "0102",
     tasaId: 1,

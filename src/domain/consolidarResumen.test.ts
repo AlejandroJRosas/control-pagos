@@ -9,15 +9,15 @@ const asignaciones: AsignacionData[] = [
   { id: 11, gerenteId: 2, gerenteNombre: "Luis", saldoUsd: "50" },
 ];
 const dep = (id: number, o: Partial<DepositoData> = {}): DepositoData => ({
-  id, asignacionId: 10, fecha: "2026-03-02", creadoEn: `2026-03-02T10:00:0${id}.000Z`, banco: "Banesco", referencia: String(id), cuentaDestino: "0134",
+  id, asignacionId: 10, fecha: "2026-03-02", creadoEn: `2026-03-02T10:00:0${id}.000Z`, banco: "Banesco", bancoDestino: "Banesco", referencia: String(id), cuentaDestino: "0134",
   montoBs: "3650", tasaId: 1, tasaValor: "36.5", observaciones: null, imagenPath: null, ...o,
 });
 const rem = (o: Partial<DepositoPaquete> = {}): DepositoPaquete => ({
-  uuid: "r1", asignacionUuid: "ra", fecha: "2026-03-02", banco: "Banesco", referencia: "9", cuentaDestino: "0134", montoBs: "7300",
+  uuid: "r1", asignacionUuid: "ra", fecha: "2026-03-02", banco: "Banesco", bancoDestino: "Banesco", referencia: "9", cuentaDestino: "0134", montoBs: "7300",
   observaciones: null, tasaFecha: "2026-03-02", creadoEn: "2026-03-02T11:00:00.000Z", actualizadoEn: "2026-03-02T11:00:00.000Z", imagen: null, equivalentes: [], ...o,
 });
 const loc = (id: number, o: Partial<DepositoLocal> = {}): DepositoLocal => ({
-  id, uuid: `u${id}`, asignacionId: 10, campanaId: 1, campanaNombre: "Marzo", fecha: "2026-03-02", banco: "Banesco", referencia: String(id),
+  id, uuid: `u${id}`, asignacionId: 10, campanaId: 1, campanaNombre: "Marzo", fecha: "2026-03-02", banco: "Banesco", bancoDestino: "Banesco", referencia: String(id),
   cuentaDestino: "0134", montoBs: "3650", observaciones: null, imagenPath: null, actualizadoEn: "2026-03-02T10:00:00.000Z", ...o,
 });
 const plan = (o: Partial<PlanConsolidacion> = {}): PlanConsolidacion => ({

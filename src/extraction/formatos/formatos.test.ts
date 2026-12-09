@@ -63,13 +63,13 @@ const CUENTA = "M A Colecciones 2006 Ca";
 
 describe("bdv-transferencia-terceros con capturas reales", () => {
   it.each([
-    ["oscuro", bdvOscuro, { montoBs: "13.186,80", fecha: "2026-10-15", referencia: "059132331406", banco: BANCO, cuentaDestino: CUENTA }],
+    ["oscuro", bdvOscuro, { montoBs: "13.186,80", fecha: "2026-10-15", referencia: "059132331406", banco: BANCO, bancoDestino: BANCO, cuentaDestino: CUENTA }],
     // Captura borrosa: el OCR pierde la "M" del nombre (limitación conocida, no detectable).
-    ["claro", bdvClaro, { montoBs: "17.200,00", fecha: "2026-10-15", referencia: "059132356290", banco: BANCO, cuentaDestino: "A Colecciones 2006 Ca" }],
-    ["recortada", bdvRecortada, { montoBs: "22.880,00", fecha: "2026-10-15", referencia: "059132357798", banco: BANCO, cuentaDestino: CUENTA }],
+    ["claro", bdvClaro, { montoBs: "17.200,00", fecha: "2026-10-15", referencia: "059132356290", banco: BANCO, bancoDestino: BANCO, cuentaDestino: "A Colecciones 2006 Ca" }],
+    ["recortada", bdvRecortada, { montoBs: "22.880,00", fecha: "2026-10-15", referencia: "059132357798", banco: BANCO, bancoDestino: BANCO, cuentaDestino: CUENTA }],
     // Pantalla angosta: la operación sigue en la fila de abajo y el nombre va debajo de su etiqueta (el OCR pierde "M A").
-    ["envuelta 1", bdvEnvuelta1, { montoBs: "22.857,22", fecha: "2026-10-14", referencia: "059130685662", banco: BANCO, cuentaDestino: "Colecciones 2006 ca" }],
-    ["envuelta 2", bdvEnvuelta2, { montoBs: "21.122,78", fecha: "2026-10-16", referencia: "059134555133", banco: BANCO, cuentaDestino: "Colecciones 2006 ca" }],
+    ["envuelta 1", bdvEnvuelta1, { montoBs: "22.857,22", fecha: "2026-10-14", referencia: "059130685662", banco: BANCO, bancoDestino: BANCO, cuentaDestino: "Colecciones 2006 ca" }],
+    ["envuelta 2", bdvEnvuelta2, { montoBs: "21.122,78", fecha: "2026-10-16", referencia: "059134555133", banco: BANCO, bancoDestino: BANCO, cuentaDestino: "Colecciones 2006 ca" }],
   ])("%s", (_, fixture, esperado) => {
     const f = filasDe(fixture);
     expect(bdvTransferenciaTerceros.detecta(f)).toBe(true);
@@ -97,6 +97,7 @@ describe("banesco y mercantil con capturas reales", () => {
       fecha: "2026-10-18",
       referencia: "62914564099",
       banco: "Banesco",
+      bancoDestino: "Banesco",
       cuentaDestino: "INVERSIONES MARI...S CA INVERSIONES",
     });
   });
@@ -105,7 +106,7 @@ describe("banesco y mercantil con capturas reales", () => {
     const f = filasDe(mercantilFixture);
     expect(mercantilSolicitud.detecta(f)).toBe(true);
     const p = normalizarDeposito(mercantilSolicitud.extrae(f), HOY);
-    expect(valores(p)).toEqual({ montoBs: "20.000,00", fecha: "2026-10-16", referencia: "20443244320", banco: "Mercantil", cuentaDestino: "01020145420002478546" });
+    expect(valores(p)).toEqual({ montoBs: "20.000,00", fecha: "2026-10-16", referencia: "20443244320", banco: "Mercantil", bancoDestino: "Venezuela", cuentaDestino: "01020145420002478546" });
     expect(p.fecha).toEqual({ value: "2026-10-16", confidence: 0.7 });
   });
 });
@@ -133,7 +134,7 @@ describe("bnc-movimiento", () => {
     const f = filasDe(bncFixture);
     expect(bncMovimiento.detecta(f)).toBe(true);
     const r = bncMovimiento.extrae(f);
-    expect(valores(normalizarDeposito(r, HOY))).toEqual({ montoBs: "386.715,93", referencia: "931491184", banco: "BNC", cuentaDestino: "584141234567" });
+    expect(valores(normalizarDeposito(r, HOY))).toEqual({ montoBs: "386.715,93", referencia: "931491184", banco: "BNC", bancoDestino: "Bancamiga", cuentaDestino: "584141234567" });
     expect(r.referencia?.certeza).toBe("heuristica");
   });
 
@@ -169,6 +170,7 @@ describe("bdt-transferencia", () => {
       fecha: "2026-10-15",
       referencia: "82861657",
       banco: "Banco Digital de los Trabajadores",
+      bancoDestino: "Venezuela",
       cuentaDestino: "ANA PEREZ GOMEZ",
     });
     expect(r.fecha).toEqual({ texto: "15/10/2026", certeza: "etiqueta" });
@@ -200,6 +202,7 @@ describe("bdt-operacion", () => {
       fecha: "2026-10-23",
       referencia: "0000370678",
       banco: "Banco Digital de los Trabajadores",
+      bancoDestino: "Bancamiga",
       cuentaDestino: "04141234567",
     });
   });
@@ -219,6 +222,7 @@ describe("bdv-operacion", () => {
       montoBs: "1.235.910,00",
       referencia: "0591323718037",
       banco: BANCO,
+      bancoDestino: BANCO,
       cuentaDestino: "0102014542000247",
     });
     // La app corta la cuenta destino: queda para revisar.
@@ -235,6 +239,7 @@ describe("bdv-operacion", () => {
     );
     expect(bdvOperacion.extrae(f)).toEqual({
       banco: { texto: "Venezuela", certeza: "constante" },
+      bancoDestino: { texto: "Venezuela", certeza: "etiqueta" },
       montoBs: { texto: "1.235.910,00", certeza: "etiqueta" },
       referencia: { texto: "059132371803", certeza: "etiqueta" },
       cuentaDestino: { texto: "01020145420002478546", certeza: "etiqueta" },
@@ -250,6 +255,7 @@ describe("bdv-operacion sin el título de la página", () => {
       montoBs: "17.536,00",
       referencia: "0591321478207",
       banco: BANCO,
+      bancoDestino: BANCO,
       cuentaDestino: "0102014542000247",
     });
   });
@@ -258,10 +264,10 @@ describe("bdv-operacion sin el título de la página", () => {
 describe("bdv-pagomovil con capturas reales", () => {
   const TEL = "04141234567";
   it.each([
-    ["oscuro", pagomovilOscuro, { montoBs: "22.002,75", fecha: "2026-10-16", referencia: "007687628929", banco: BANCO, cuentaDestino: TEL }],
-    ["oscuro sin concepto", pagomovilOscuro2, { montoBs: "20.264,53", fecha: "2026-10-19", referencia: "007731214574", banco: BANCO, cuentaDestino: TEL }],
-    ["claro", pagomovilClaro, { montoBs: "26.432,00", fecha: "2026-10-19", referencia: "007726574923", banco: BANCO, cuentaDestino: TEL }],
-    ["claro 2", pagomovilClaro2, { montoBs: "27.314,00", fecha: "2026-10-17", referencia: "007710762017", banco: BANCO, cuentaDestino: TEL }],
+    ["oscuro", pagomovilOscuro, { montoBs: "22.002,75", fecha: "2026-10-16", referencia: "007687628929", banco: BANCO, bancoDestino: "Bancamiga", cuentaDestino: TEL }],
+    ["oscuro sin concepto", pagomovilOscuro2, { montoBs: "20.264,53", fecha: "2026-10-19", referencia: "007731214574", banco: BANCO, bancoDestino: "Bancamiga", cuentaDestino: TEL }],
+    ["claro", pagomovilClaro, { montoBs: "26.432,00", fecha: "2026-10-19", referencia: "007726574923", banco: BANCO, bancoDestino: "Bancamiga", cuentaDestino: TEL }],
+    ["claro 2", pagomovilClaro2, { montoBs: "27.314,00", fecha: "2026-10-17", referencia: "007710762017", banco: BANCO, bancoDestino: "Bancamiga", cuentaDestino: TEL }],
     // Movimiento "otros banco": el monto va en negativo y no trae destino.
     ["otros bancos", pagomovilOtrosBancos, { montoBs: "12.335,00", fecha: "2026-10-17", referencia: "0050312423539", banco: BANCO }],
   ])("%s", (_, fixture, esperado) => {
@@ -281,6 +287,7 @@ describe("provincial, caroní y bancamiga con capturas reales", () => {
       fecha: "2026-10-18",
       referencia: "000000069",
       banco: "Provincial",
+      bancoDestino: "Bancamiga",
       cuentaDestino: "04141234567",
     });
     // En el Provincial la referencia que se registra es la cédula de quien paga, que el comprobante no trae.
@@ -296,6 +303,7 @@ describe("provincial, caroní y bancamiga con capturas reales", () => {
       fecha: "2026-10-16",
       referencia: "04608804",
       banco: "Caroní",
+      bancoDestino: "Bancamiga",
       cuentaDestino: "04141234567",
     });
     expect(r.fecha).toEqual({ texto: "16/10/2026", certeza: "etiqueta" });
@@ -310,6 +318,7 @@ describe("provincial, caroní y bancamiga con capturas reales", () => {
       fecha: "2026-10-19",
       referencia: "1190880946",
       banco: "Bancamiga",
+      bancoDestino: "Bancamiga",
       cuentaDestino: "MYA COLECCIONES 2006, C.A",
     });
     expect(r.referencia?.certeza).toBe("heuristica");
@@ -354,6 +363,7 @@ describe("bdv-otros-bancos", () => {
       fecha: "2026-10-15",
       referencia: "3701128377781",
       banco: BANCO,
+      bancoDestino: "Mercantil",
       cuentaDestino: "Inversiones",
     });
     expect(r.fecha?.certeza).toBe("heuristica");
@@ -491,6 +501,7 @@ describe("bancaribe-pagomovil", () => {
       fecha: "2026-10-10",
       referencia: "1832689955",
       banco: "Bancaribe",
+      bancoDestino: "Bancamiga",
       cuentaDestino: "04121234567",
     });
     expect(r.referencia).toEqual({ texto: "1832689955", certeza: "etiqueta" });
@@ -572,6 +583,7 @@ describe("banesco-movimiento", () => {
       fecha: "2026-08-17",
       referencia: "62287217602",
       banco: "Banesco",
+      bancoDestino: "Banesco",
       cuentaDestino: "INVERSIONES MARIA",
     });
     expect(r.referencia?.certeza).toBe("etiqueta");
