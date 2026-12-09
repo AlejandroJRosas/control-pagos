@@ -209,6 +209,29 @@ const MIGRATIONS: Migration[] = [
     version: 13,
     statements: ["ALTER TABLE depositos ADD COLUMN banco_destino TEXT NOT NULL DEFAULT ''"],
   },
+  {
+    // Colecciones (unidades de negocio con precio USD) por campaña y detalle de factura por asignación de gerente.
+    version: 14,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS colecciones (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        campana_id INTEGER NOT NULL REFERENCES campanas(id),
+        nombre TEXT NOT NULL,
+        precio_usd TEXT NOT NULL,
+        uuid TEXT NOT NULL UNIQUE,
+        creado_en TEXT NOT NULL,
+        actualizado_en TEXT NOT NULL
+      )`,
+      "CREATE INDEX IF NOT EXISTS idx_colecciones_campana ON colecciones(campana_id)",
+      `CREATE TABLE IF NOT EXISTS factura_items (
+        asignacion_id INTEGER NOT NULL REFERENCES asignaciones(id) ON DELETE CASCADE,
+        coleccion_id INTEGER NOT NULL REFERENCES colecciones(id) ON DELETE RESTRICT,
+        cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+        PRIMARY KEY (asignacion_id, coleccion_id)
+      )`,
+      "CREATE INDEX IF NOT EXISTS idx_factura_items_coleccion ON factura_items(coleccion_id)",
+    ],
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

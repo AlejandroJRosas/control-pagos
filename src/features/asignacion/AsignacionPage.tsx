@@ -34,9 +34,12 @@ import { leerVolver } from "@/lib/volver";
 import { GerenteFormDialog } from "@/features/gerentes/GerenteFormDialog";
 import { AsignacionFormDialog, type AsignacionEditable } from "@/features/campana/AsignacionFormDialog";
 import { EstadoCuentaDialog } from "./EstadoCuentaDialog";
+import { FacturaCard } from "./FacturaCard";
 import { getPlantillas } from "@/db/repos/plantillas";
 import { DomainError } from "@/domain/errors";
 import { listMetas } from "@/db/repos/metas";
+import { listColecciones, listFacturaItemsAsignacion } from "@/db/repos/colecciones";
+import { calcularFactura } from "@/domain/colecciones";
 import { metasDePorcentaje } from "@/domain/metas";
 import { AvanceCampana } from "@/features/campana/AvanceCampana";
 import { invalidate, useData } from "@/hooks/useData";
@@ -59,8 +62,25 @@ export function AsignacionPage() {
       // Con un depósito suyo duplicado no se exporta: los totales saldrían inflados.
       const duplicado = (await loadDuplicadosCampana(db, a.campanaId)).some((g) => g.some((dep) => dep.asignacionId === asignacionId));
       // Las metas por porcentaje de la campaña se miden también sobre su saldo.
-      const metas = metasDePorcentaje(await listMetas(db, a.campanaId));
-      return { a, campana: d.campana, asignaciones: d.asignaciones, view, duplicado, resumen, metas, r: filtrarDepositos(view.depositos, { gerenteId: a.gerenteId }) };
+      const [metasLista, colecciones, facturaItems] = await Promise.all([
+        listMetas(db, a.campanaId),
+        listColecciones(db, a.campanaId),
+        listFacturaItemsAsignacion(db, asignacionId),
+      ]);
+      const metas = metasDePorcentaje(metasLista);
+      const factura = calcularFactura(colecciones, facturaItems);
+      return {
+        a,
+        campana: d.campana,
+        asignaciones: d.asignaciones,
+        view,
+        duplicado,
+        resumen,
+        metas,
+        colecciones,
+        factura,
+        r: filtrarDepositos(view.depositos, { gerenteId: a.gerenteId }),
+      };
     },
     [asignacionId],
   );
@@ -244,11 +264,26 @@ export function AsignacionPage() {
         sinAvance={conMetas}
         editarAsignado={{
           motivo: cerrada ? MOTIVO_CERRADA : undefined,
-          onClick: () => setEditarAsignacion({ id: a.id, gerenteNombre: a.gerenteNombre, saldoUsd: resumen.asignado, jefeId: a.jefeId }),
+          onClick: () => setEditarAsignacion({ id: a.id, campanaId: a.campanaId, gerenteNombre: a.gerenteNombre, saldoUsd: resumen.asignado, jefeId: a.jefeId }),
         }}
       />
       {/* Con metas por porcentaje (y saldo asignado), su avance en grande con esas metas medidas sobre su propio saldo; debajo de las tarjetas, como en la campaña. */}
       {conMetas && <AvanceCampana campana={campana} total={resumen} metas={data.metas} hoy={hoy} cerrada={cerrada} titulo={`Avance de ${a.gerenteNombre}`} />}
+      <FacturaCard
+        factura={data.factura}
+        hayColecciones={data.colecciones.length > 0}
+        cerrada={cerrada}
+        onEditar={() =>
+          setEditarAsignacion({
+            id: a.id,
+            campanaId: a.campanaId,
+            gerenteNombre: a.gerenteNombre,
+            saldoUsd: resumen.asignado,
+            jefeId: a.jefeId,
+            modoInicial: "colecciones",
+          })
+        }
+      />
       {filtros.hayDepositos && <FiltrosDepositos filtros={filtros} />}
       <DepositosTable
         filas={filtros.r.filas}

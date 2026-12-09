@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ChevronDown, CopyX, Download, FileSpreadsheet, FileText, FileUp, Images, ListChecks, Loader2, Lock, LockOpen, Merge, Pencil, Plus, MessageCircle, Settings2, Share2, Trash2, UserPlus } from "lucide-react";
+import { ChevronDown, CopyX, Download, FileSpreadsheet, FileText, FileUp, Images, ListChecks, Loader2, Lock, LockOpen, Merge, PackagePlus, Pencil, Plus, MessageCircle, Settings2, Share2, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -44,17 +44,26 @@ import { PorGerenteTab } from "./PorGerenteTab";
 import { TodosDepositosTab } from "./TodosDepositosTab";
 import { AvanceCampana } from "./AvanceCampana";
 import { MetaFormDialog } from "./MetaFormDialog";
+import { ColeccionesTab } from "./ColeccionesTab";
+import { ColeccionFormDialog } from "./ColeccionFormDialog";
 import { listMetas } from "@/db/repos/metas";
+import { listColecciones, listFacturaItemsCampana } from "@/db/repos/colecciones";
+import type { ColeccionResumen } from "@/domain/colecciones";
 import type { Meta } from "@/domain/metas";
 
-const PESTANAS = ["depositos", "gerentes", "estructura"] as const;
+const PESTANAS = ["depositos", "gerentes", "estructura", "colecciones"] as const;
 
 export function CampanaPage() {
   const campanaId = Number(useParams().campanaId);
   const { data, error } = useData(
     async (db) => {
       const d = await loadCampanaData(db, campanaId);
-      return { ...d, view: buildCampanaView(d.asignaciones, d.depositos), metas: await listMetas(db, campanaId) };
+      const [metas, colecciones, facturaItems] = await Promise.all([
+        listMetas(db, campanaId),
+        listColecciones(db, campanaId),
+        listFacturaItemsCampana(db, campanaId),
+      ]);
+      return { ...d, view: buildCampanaView(d.asignaciones, d.depositos), metas, colecciones, facturaItems };
     },
     [campanaId],
   );
@@ -70,6 +79,7 @@ export function CampanaPage() {
   const [quitar, setQuitar] = useState<GerenteResumen | null>(null);
   const [eliminar, setEliminar] = useState(false);
   const [meta, setMeta] = useState<Meta | "nueva" | null>(null);
+  const [coleccion, setColeccion] = useState<ColeccionResumen | "nueva" | null>(null);
   const [exportando, setExportando] = useState(false);
   const [ocultarSinPagos, setOcultarSinPagos] = useOcultarSinPagos();
   const [envio, setEnvio] = useState(false);
@@ -298,9 +308,29 @@ export function CampanaPage() {
       )}
       {view.gerentes.length === 0 ? (
         cerrada ? (
-          <Vacio texto="La campaña no tiene gerentes." />
+          data.colecciones.length > 0 ? (
+            <div className="space-y-6">
+              <Vacio texto="La campaña no tiene gerentes." />
+              <ColeccionesTab colecciones={data.colecciones} items={data.facturaItems} cerrada onNueva={() => setColeccion("nueva")} onEditar={setColeccion} />
+            </div>
+          ) : (
+            <Vacio texto="La campaña no tiene gerentes." />
+          )
+        ) : data.colecciones.length > 0 ? (
+          <div className="space-y-6">
+            <InicioCampana
+              onAgregar={() => setAgregar(true)}
+              onImportar={() => navigate(`/campanas/${campanaId}/importar`)}
+              onColeccion={() => setColeccion("nueva")}
+            />
+            <ColeccionesTab colecciones={data.colecciones} items={data.facturaItems} cerrada={false} onNueva={() => setColeccion("nueva")} onEditar={setColeccion} />
+          </div>
         ) : (
-          <InicioCampana onAgregar={() => setAgregar(true)} onImportar={() => navigate(`/campanas/${campanaId}/importar`)} />
+          <InicioCampana
+            onAgregar={() => setAgregar(true)}
+            onImportar={() => navigate(`/campanas/${campanaId}/importar`)}
+            onColeccion={() => setColeccion("nueva")}
+          />
         )
       ) : (
         <>
@@ -321,6 +351,7 @@ export function CampanaPage() {
               <TabsTrigger value="depositos">Todos los depósitos ({view.depositos.length})</TabsTrigger>
               <TabsTrigger value="gerentes">Por gerente ({view.gerentes.length})</TabsTrigger>
               <TabsTrigger value="estructura">Estructura</TabsTrigger>
+              <TabsTrigger value="colecciones">Colecciones ({data.colecciones.length})</TabsTrigger>
             </TabsList>
             <TabsContent value="gerentes">
               <PorGerenteTab
@@ -330,7 +361,9 @@ export function CampanaPage() {
                 metas={data.metas}
                 hoy={todayIso()}
                 cerrada={cerrada}
-                onEditarSaldo={(g) => setAsig({ id: g.asignacionId, gerenteNombre: g.gerenteNombre, saldoUsd: g.asignado, jefeId: jefes.get(g.asignacionId) ?? null })}
+                onEditarSaldo={(g) =>
+                  setAsig({ id: g.asignacionId, campanaId, gerenteNombre: g.gerenteNombre, saldoUsd: g.asignado, jefeId: jefes.get(g.asignacionId) ?? null })
+                }
                 onQuitar={setQuitar}
                 onAgregar={() => setAgregar(true)}
               />
@@ -340,6 +373,15 @@ export function CampanaPage() {
             </TabsContent>
             <TabsContent value="depositos">
               <TodosDepositosTab campanaId={campanaId} campanaNombre={campana.nombre} view={view} cerrada={cerrada} asignaciones={data.asignaciones} />
+            </TabsContent>
+            <TabsContent value="colecciones">
+              <ColeccionesTab
+                colecciones={data.colecciones}
+                items={data.facturaItems}
+                cerrada={cerrada}
+                onNueva={() => setColeccion("nueva")}
+                onEditar={setColeccion}
+              />
             </TabsContent>
           </Tabs>
         </>
@@ -354,6 +396,7 @@ export function CampanaPage() {
         fechaSugerida={campana.fechaFin ?? ""}
         onOpenChange={(o) => !o && setMeta(null)}
       />
+      <ColeccionFormDialog campanaId={campanaId} coleccion={coleccion} onOpenChange={(o) => !o && setColeccion(null)} />
       <AgregarGerentesDialog
         campanaId={campanaId}
         gerentesEnCampana={asignaciones.map((a) => a.gerenteId)}
@@ -397,7 +440,7 @@ const PASOS = [
 ];
 
 /** Campaña sin gerentes: no hay nada que mostrar todavía, así que se explica por dónde empezar. */
-function InicioCampana({ onAgregar, onImportar }: { onAgregar: () => void; onImportar: () => void }) {
+function InicioCampana({ onAgregar, onImportar, onColeccion }: { onAgregar: () => void; onImportar: () => void; onColeccion: () => void }) {
   return (
     <section aria-labelledby="inicio-campana" className="grid justify-items-center gap-6 rounded-xl border border-dashed px-6 py-12 text-center">
       <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
@@ -424,6 +467,10 @@ function InicioCampana({ onAgregar, onImportar }: { onAgregar: () => void; onImp
         <Button onClick={onAgregar}>
           <UserPlus />
           Agregar gerentes
+        </Button>
+        <Button variant="outline" onClick={onColeccion}>
+          <PackagePlus />
+          Registrar colecciones
         </Button>
         <Button variant="outline" onClick={onImportar}>
           <FileUp />
