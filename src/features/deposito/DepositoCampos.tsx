@@ -45,7 +45,7 @@ export function DepositoCampos({ f, data, asignacion, gerentes, bancos, disabled
     setTasaDialogState(open);
     onTasaDialog?.(open);
   };
-  const { form, set, tasa, errors, duplicados, posiblesRepetidos } = f;
+  const { form, set, tasa, errors, duplicados, posiblesRepetidos, colisiones } = f;
   const draft = form.draft;
   const { usd, restanteGerente, restanteGeneral } = f.calculo;
   const fechaValida = isValidIsoDate(draft.fecha);
@@ -188,6 +188,25 @@ export function DepositoCampos({ f, data, asignacion, gerentes, bancos, disabled
                   {formatFecha(d.fecha)} · {d.gerenteNombre} · {d.campanaNombre} · {formatBs(d.montoBs)}
                 </li>
               ))}
+            </ul>
+          </Aviso>
+        )}
+        {colisiones.length > 0 && (
+          <Aviso tono="warning">
+            Posible repetido en otro banco: ya existe un depósito con esta misma referencia en otro banco (revisa si el banco está errado):
+            <ul className="mt-1 list-disc pl-4">
+              {colisiones.map((d) => {
+                const montoActual = parseMonto(draft.montoBs);
+                const mismoMonto = montoActual !== null && montoActual === d.montoBs;
+                const mismaFecha = Boolean(draft.fecha) && draft.fecha === d.fecha;
+                const coincide = [mismoMonto && "mismo monto", mismaFecha && "misma fecha"].filter(Boolean).join(" y ");
+                return (
+                  <li key={d.id}>
+                    {d.bancoDestino || d.banco} · {formatFecha(d.fecha)} · {d.gerenteNombre} · {d.campanaNombre} · {formatBs(d.montoBs)}
+                    {coincide && <span className="font-semibold"> ({coincide})</span>}
+                  </li>
+                );
+              })}
             </ul>
           </Aviso>
         )}

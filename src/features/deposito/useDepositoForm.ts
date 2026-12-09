@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import { getDb } from "@/db";
 import type { AsignacionDetalle } from "@/db/repos/asignaciones";
-import { findDuplicados, findPosiblesRepetidos, type Duplicado } from "@/db/repos/depositos";
+import { findColisionesReferencia, findDuplicados, findPosiblesRepetidos, type Duplicado } from "@/db/repos/depositos";
 import { getTasaParaFecha, type Tasa } from "@/db/repos/tasas";
 import type { CampanaData } from "@/db/queries/campanaData";
 import { buildCampanaView } from "@/domain/campanaView";
@@ -54,6 +54,7 @@ export function useDepositoForm({ inicial, data, asignacion, depositoId }: Opcio
   const [destinoErrors, setDestinoErrors] = useState<Partial<Record<keyof DestinoDraft, string>>>({});
   const [duplicados, setDuplicados] = useState<Duplicado[]>([]);
   const [posiblesRepetidos, setPosiblesRepetidos] = useState<Duplicado[]>([]);
+  const [colisiones, setColisiones] = useState<Duplicado[]>([]);
   // Cuenta los intentos de guardar con errores: cada uno lleva la vista al primer campo con error.
   const [intentosFallidos, setIntentosFallidos] = useState(0);
   const draft = form.draft;
@@ -127,6 +128,29 @@ export function useDepositoForm({ inicial, data, asignacion, depositoId }: Opcio
     };
   }, [draft.banco, draft.bancoDestino, draft.referencia, draft.fecha, draft.montoBs, depositoId]);
 
+  // Aviso de posible colisión: misma referencia en otro banco (p. ej. banco errado). No bloquea.
+  useEffect(() => {
+    const banco = draft.banco.trim() || draft.bancoDestino.trim();
+    const ref = draft.referencia.trim();
+    if (!ref) {
+      setColisiones([]);
+      return;
+    }
+    let alive = true;
+    const t = setTimeout(() => {
+      getDb()
+        .then((db) => findColisionesReferencia(db, banco, ref, depositoId))
+        .then((r) => {
+          if (alive) setColisiones(r);
+        })
+        .catch(reportError);
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [draft.banco, draft.bancoDestino, draft.referencia, depositoId]);
+
   // Cálculos en vivo, excluyendo este mismo depósito si se está editando.
   const view = useMemo(() => buildCampanaView(data.asignaciones, data.depositos.filter((d) => d.id !== depositoId)), [data, depositoId]);
   const destino = form.destino;
@@ -177,6 +201,7 @@ export function useDepositoForm({ inicial, data, asignacion, depositoId }: Opcio
     setForm(f);
     setDuplicados([]);
     setPosiblesRepetidos([]);
+    setColisiones([]);
   }
 
   return {
@@ -190,6 +215,7 @@ export function useDepositoForm({ inicial, data, asignacion, depositoId }: Opcio
     destinoErrors,
     duplicados,
     posiblesRepetidos,
+    colisiones,
     intentosFallidos,
     validar,
     reiniciar,

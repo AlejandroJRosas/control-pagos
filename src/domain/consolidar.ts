@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { cicloEn, creaCiclo, descendientes } from "./arbol";
 import { cuentaCanonica, type CuentasAlias } from "./cuentasDestino";
-import { bancoCanonico, claveBanco, claveCedula, claveDuplicado, clavePosibleRepetido, sinReferenciaUnica, type BancosConocidos } from "./bancos";
+import { bancoCanonico, claveBanco, claveCedula, claveDuplicado, clavePosibleRepetido, claveReferenciaUnica, sinReferenciaUnica, type BancosConocidos } from "./bancos";
 import type { EstadoCampana } from "./campana";
 import { fechaDeTasa, formatFecha } from "./dates";
 import { MOTIVO_CERRADA } from "./motivos";
@@ -286,12 +286,18 @@ export function clasificar(archivo: Paquete, local: LocalConsolidar, gerentes: R
     if (r) reclamados.add(r.local.id);
   }
   const clavesArchivo = new Set<string>();
-  // Del Provincial (sin referencia única), por cédula, fecha y monto: los locales que no son ya la copia de otro del archivo ni se eliminan.
-  // Cada local es el mismo pago que a lo sumo uno del archivo: se reparten de a uno, en el orden del archivo.
+  // Del Provincial (sin referencia única), por cédula, fecha y monto; y en otros bancos, misma referencia en distinto banco:
+  // los locales que no son ya la copia de otro del archivo ni se eliminan. Cada local es el mismo pago que a lo sumo uno del archivo.
+  const bancoClave = (x: { banco: string; bancoDestino?: string }) => x.banco.trim() || x.bancoDestino?.trim() || "";
   const porRepetido = new Map<string, DepositoLocal[]>();
+  const porColisionRef = new Map<string, DepositoLocal[]>();
   for (const d of local.depositos) {
-    const k = clavePosibleRepetido(d.banco, d.referencia, d.fecha, d.montoBs);
-    if (k && !eliminadosPorArchivo.has(d.id) && !reclamados.has(d.id)) porRepetido.set(k, [...(porRepetido.get(k) ?? []), d]);
+    if (eliminadosPorArchivo.has(d.id) || reclamados.has(d.id)) continue;
+    const b = bancoClave(d);
+    const k = clavePosibleRepetido(b, d.referencia, d.fecha, d.montoBs);
+    if (k) porRepetido.set(k, [...(porRepetido.get(k) ?? []), d]);
+    const ref = claveReferenciaUnica(b, d.referencia);
+    if (ref) porColisionRef.set(ref, [...(porColisionRef.get(ref) ?? []), d]);
   }
 
   /** Tasa que usaría el depósito según los feriados locales, o null si no hay ni aquí ni en el archivo. */
@@ -372,11 +378,16 @@ export function clasificar(archivo: Paquete, local: LocalConsolidar, gerentes: R
         else plan.conflictos.push({ tipo: "duplicado", remoto: d, local: aqui, asignacionId, tasa, cambios });
         continue;
       }
-      // 4. Nuevo, o posible repetido de uno de aquí (solo contra los locales: dos iguales del archivo entran los dos)
+      // 4. Nuevo, o posible repetido de uno de aquí (Provincial o misma referencia en otro banco)
       const tasa = tasaDe(d);
-      const libres = porRepetido.get(clavePosibleRepetido(d.banco, d.referencia, d.fecha, d.montoBs)) ?? [];
+      const b = bancoClave(d);
+      const libres = porRepetido.get(clavePosibleRepetido(b, d.referencia, d.fecha, d.montoBs)) ?? [];
+      const ref = claveReferenciaUnica(b, d.referencia);
+      const colisiones = ref ? (porColisionRef.get(ref) ?? []) : [];
+      const idxCol = colisiones.findIndex((x) => !clave || claveDuplicado(bancoClave(x), x.referencia) !== clave);
       if (!tasa) faltaTasa();
       else if (libres.length > 0) plan.posiblesRepetidos.push({ remoto: d, locales: [libres.shift()!], asignacionId, tasa });
+      else if (idxCol >= 0) plan.posiblesRepetidos.push({ remoto: d, locales: [colisiones.splice(idxCol, 1)[0]], asignacionId, tasa });
       else plan.nuevos.push({ remoto: d, asignacionId, tasa });
       continue;
     }

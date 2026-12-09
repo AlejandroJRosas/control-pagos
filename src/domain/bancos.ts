@@ -177,3 +177,9 @@ export function claveDuplicado(banco: string, referencia: string): string {
   const r = claveReferencia(referencia);
   return b && r ? `${b}\u001f${r}` : "";
 }
+
+/** Clave de referencia sola (sin ceros iniciales) para detectar posibles colisiones en otro banco; vacía en el Provincial. */
+export function claveReferenciaUnica(banco: string, referencia: string): string {
+  if (sinReferenciaUnica(banco)) return "";
+  return claveReferencia(referencia);
+}

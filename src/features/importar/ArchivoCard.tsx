@@ -332,7 +332,9 @@ function Revision({ f }: { f: FilaPlan }) {
   // El ícono lleva los motivos; el detalle de cada uno (dónde está el registrado, qué dice el Excel) va debajo de ellos.
   const detalle: string[] = [];
   f.duplicados.forEach((d) => detalle.push(`Ya registrado (no se importa): ${formatFecha(d.fecha)} · ${d.gerenteNombre} · ${d.campanaNombre}`));
-  f.posiblesRepetidos.forEach((d) => detalle.push(`Posible repetido: ${formatFecha(d.fecha)} · ${d.gerenteNombre} · ${d.campanaNombre}`));
+  f.posiblesRepetidos.forEach((d) =>
+    detalle.push(`Posible repetido: ${d.bancoDestino || d.banco} · ${formatFecha(d.fecha)} · ${d.gerenteNombre} · ${d.campanaNombre}`),
+  );
   if (f.bancoDesconocido) detalle.push("Elige qué banco es en la parte de arriba");
   if (f.estadoTasa === "distinta" && f.tasa && f.tasaAplicada) detalle.push(`El Excel dice ${formatTasa(f.tasa)}; se usará la del día: ${formatTasa(f.tasaAplicada)}`);
   const infos: string[] = [];

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, ImageOff } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/PageHeader";
 import { Aviso, Cargando, Vacio } from "@/components/Feedback";
 import { Tecla } from "@/components/AyudaAtajos";
@@ -9,7 +10,7 @@ import { ZoomableImage } from "@/components/ZoomableImage";
 import { getDb } from "@/db";
 import { getCampana } from "@/db/repos/campanas";
 import { deleteDepositos } from "@/db/repos/depositos";
-import { loadDuplicadosCampana, type DepositoDuplicado } from "@/db/queries/duplicados";
+import { loadColisionesCampana, loadDuplicadosCampana, type DepositoDuplicado } from "@/db/queries/duplicados";
 import { formatFecha } from "@/domain/dates";
 import { formatBs, formatUsd, toUsd } from "@/domain/money";
 import { DomainError } from "@/domain/errors";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 /** Datos que se comparan lado a lado; los que no coinciden entre los del grupo se resaltan. */
 const CAMPOS: { etiqueta: string; valor: (d: DepositoDuplicado) => string; clase?: string }[] = [
+  { etiqueta: "Banco destino", valor: (d) => d.bancoDestino || d.banco || "—" },
   { etiqueta: "Fecha", valor: (d) => formatFecha(d.fecha), clase: "tabular-nums" },
   { etiqueta: "Monto", valor: (d) => formatBs(d.montoBs), clase: "tabular-nums font-semibold" },
   { etiqueta: "USD", valor: (d) => formatUsd(toUsd(d.montoBs, d.tasaValor)), clase: "tabular-nums" },
@@ -38,37 +40,64 @@ const CAMPOS: { etiqueta: string; valor: (d: DepositoDuplicado) => string; clase
  */
 export function DuplicadosPage() {
   const campanaId = Number(useParams().campanaId);
+  const [params, setParams] = useSearchParams();
   const { data, error } = useData(
     async (db) => {
       const campana = await getCampana(db, campanaId);
       if (!campana) throw new DomainError("NO_ENCONTRADO", "La campaña no existe");
-      return { campana, grupos: await loadDuplicadosCampana(db, campanaId) };
+      return {
+        campana,
+        duplicados: await loadDuplicadosCampana(db, campanaId),
+        colisiones: await loadColisionesCampana(db, campanaId),
+      };
     },
     [campanaId],
   );
   if (!data) return <Cargando error={error} />;
-  const { campana, grupos } = data;
+  const { campana, duplicados, colisiones } = data;
+  const tabParam = params.get("tab");
+  const tab: "duplicados" | "colisiones" =
+    tabParam === "colisiones" ? "colisiones" : tabParam === "duplicados" ? "duplicados" : duplicados.length === 0 && colisiones.length > 0 ? "colisiones" : "duplicados";
+  const grupos = tab === "colisiones" ? colisiones : duplicados;
+  const cambiarTab = (next: string) => {
+    const p = new URLSearchParams(params);
+    if (next === "colisiones") p.set("tab", "colisiones");
+    else p.delete("tab");
+    setParams(p, { replace: true });
+  };
   return (
     <div className="space-y-4">
       <PageHeader
         migas={[{ to: "/campanas", label: "Campañas" }, { to: `/campanas/${campanaId}`, label: campana.nombre }]}
-        title="Depósitos duplicados"
-        subtitle="Mismo banco y referencia: quédate con uno por grupo. Mientras haya duplicados no se puede exportar la campaña."
+        title={tab === "colisiones" ? "Posibles repetidos" : "Depósitos duplicados"}
+        subtitle={
+          tab === "colisiones"
+            ? "Misma referencia en bancos distintos: revisa si el banco está errado y quédate con el correcto. No bloquean la exportación."
+            : "Mismo banco y referencia: quédate con uno por grupo. Mientras haya duplicados no se puede exportar la campaña."
+        }
       />
+      {(duplicados.length > 0 || colisiones.length > 0) && (
+        <Tabs value={tab} onValueChange={(v) => cambiarTab(String(v))}>
+          <TabsList>
+            <TabsTrigger value="duplicados">Duplicados ({duplicados.length})</TabsTrigger>
+            <TabsTrigger value="colisiones">Misma referencia en otro banco ({colisiones.length})</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
       {grupos.length === 0 ? (
-        <Vacio texto="No hay depósitos duplicados en esta campaña.">
+        <Vacio texto={tab === "colisiones" ? "No hay posibles repetidos en esta campaña." : "No hay depósitos duplicados en esta campaña."}>
           <Link to={`/campanas/${campanaId}`} className={buttonVariants({ variant: "outline" })}>
             Volver a la campaña
           </Link>
         </Vacio>
       ) : (
-        <Comparar campanaId={campanaId} grupos={grupos} />
+        <Comparar key={tab} campanaId={campanaId} grupos={grupos} esColision={tab === "colisiones"} />
       )}
     </div>
   );
 }
 
-function Comparar({ campanaId, grupos }: { campanaId: number; grupos: DepositoDuplicado[][] }) {
+function Comparar({ campanaId, grupos, esColision }: { campanaId: number; grupos: DepositoDuplicado[][]; esColision: boolean }) {
   const location = useLocation();
   const [indice, setIndice] = useState(0);
   const [ocupado, setOcupado] = useState(false);
@@ -105,7 +134,15 @@ function Comparar({ campanaId, grupos }: { campanaId: number; grupos: DepositoDu
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <div className="text-lg font-semibold">
-            {g[0].bancoDestino || g[0].banco} · Ref. <span className="font-mono">{g[0].referencia}</span>
+            {esColision ? (
+              <>
+                Ref. <span className="font-mono">{g[0].referencia}</span> · distintos bancos
+              </>
+            ) : (
+              <>
+                {g[0].bancoDestino || g[0].banco} · Ref. <span className="font-mono">{g[0].referencia}</span>
+              </>
+            )}
           </div>
           <div className="text-sm text-muted-foreground">
             Grupo {i + 1} de {grupos.length} · {g.length} depósitos

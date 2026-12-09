@@ -6,14 +6,14 @@ import { getAsignacion, updateSaldoAsignacion } from "../repos/asignaciones";
 import { listGerentes } from "../repos/gerentes";
 import { createTasa, getTasaParaFecha } from "../repos/tasas";
 import { feriadosSet } from "../repos/feriados";
-import { claveComparacion, createDeposito, findDuplicados, findPosiblesRepetidos, type Duplicado } from "../repos/depositos";
+import { claveComparacion, createDeposito, findColisionesReferencia, findDuplicados, findPosiblesRepetidos, type Duplicado } from "../repos/depositos";
 import { resolverDestino } from "./destino";
 import { aplicarEdicion, camposFaltantes, type CampoEditable, type CuadroPagos, type EdicionFila, type FilaCuadro } from "@/import/cuadroPagos";
 import type { Destino, DestinoDraft } from "@/domain/validation";
 import { DomainError } from "@/domain/errors";
 import { toInputVE, toUsd } from "@/domain/money";
 import { fechaDeTasa, formatFecha } from "@/domain/dates";
-import { bancoCanonico, claveDuplicado, clavePosibleRepetido } from "@/domain/bancos";
+import { bancoCanonico, claveDuplicado, clavePosibleRepetido, claveReferenciaUnica } from "@/domain/bancos";
 import { bancosConocidos } from "../repos/bancosAlias";
 
 /**
@@ -70,6 +70,7 @@ export async function planificarImportacion(
   const tasas = new Map<string, { valor: string; registrada: boolean }>();
   const vistas = new Map<string, number>();
   const posibles = new Map<string, number>();
+  const refsVistas = new Map<string, { fila: number; claveDup: string }>();
   const filas: FilaPlan[] = [];
 
   for (const original of cuadro.filas) {
@@ -118,6 +119,24 @@ export async function planificarImportacion(
       if (clave) {
         repetidaPosibleEnArchivo = posibles.get(clave) ?? null;
         if (repetidaPosibleEnArchivo === null) posibles.set(clave, f.fila);
+      }
+    }
+    // Misma referencia en otro banco (excluyendo Provincial): posible repetido (p. ej. banco errado), sin bloquear.
+    if (f.referencia) {
+      const colisiones = await findColisionesReferencia(db, f.banco, f.referencia);
+      if (colisiones.length > 0) {
+        const idsYa = new Set(posiblesRepetidos.map((d) => d.id));
+        posiblesRepetidos = [...posiblesRepetidos, ...colisiones.filter((d) => !idsYa.has(d.id))];
+      }
+      const ref = claveReferenciaUnica(f.banco, f.referencia);
+      if (ref) {
+        const claveDup = claveDuplicado(f.banco, f.referencia);
+        const previa = refsVistas.get(ref);
+        if (previa && (!claveDup || previa.claveDup !== claveDup)) {
+          repetidaPosibleEnArchivo ??= previa.fila;
+        } else if (!previa) {
+          refsVistas.set(ref, { fila: f.fila, claveDup });
+        }
       }
     }
 

@@ -8,7 +8,7 @@ import type { DepositoValido } from "@/domain/validation";
 import { DomainError } from "@/domain/errors";
 import { fechaDeTasa, formatFecha } from "@/domain/dates";
 import { claveComparacion } from "@/domain/texto";
-import { bancoCanonico, claveDuplicado, clavePosibleRepetido } from "@/domain/bancos";
+import { bancoCanonico, claveDuplicado, clavePosibleRepetido, claveReferenciaUnica } from "@/domain/bancos";
 import { cuentaCanonica } from "@/domain/cuentasDestino";
 import { bancosConocidos } from "./bancosAlias";
 import { aliasCuentas } from "./cuentasAlias";
@@ -248,6 +248,27 @@ export async function findDuplicados(db: SqlDriver, banco: string, referencia: s
   const clave = claveDuplicado(banco, referencia);
   if (!clave) return [];
   return rows.filter((r) => claveDuplicado(bancoParaClave(r), r.referencia) === clave);
+}
+
+/**
+ * Posibles colisiones: depósitos con la misma referencia (sin ceros iniciales, excluyendo Provincial) pero en otro banco.
+ * No bloquea el guardado: sirve para avisar si el mismo pago se cargó con el banco equivocado.
+ */
+export async function findColisionesReferencia(db: SqlDriver, banco: string, referencia: string, excludeId?: number): Promise<Duplicado[]> {
+  banco = bancoCanonico(banco, await bancosConocidos(db)) ?? banco;
+  const ref = claveReferenciaUnica(banco, referencia);
+  if (!ref) return [];
+  const dup = claveDuplicado(banco, referencia);
+  const rows = await db.select<Duplicado>(
+    `${SELECT_DUPLICADO}
+     WHERE d.id != ?
+     ORDER BY d.fecha`,
+    [excludeId ?? -1],
+  );
+  return rows.filter((r) => {
+    const b = bancoParaClave(r);
+    return claveReferenciaUnica(b, r.referencia) === ref && (!dup || claveDuplicado(b, r.referencia) !== dup);
+  });
 }
 
 export async function listBancosUsados(db: SqlDriver): Promise<string[]> {

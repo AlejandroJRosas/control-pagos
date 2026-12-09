@@ -119,3 +119,21 @@ it("un posible repetido del Provincial avisa pero deja guardar", async () => {
   await user.click(screen.getByRole("button", { name: "Guardar" }));
   await waitFor(async () => expect((await db.select<{ n: number }>("SELECT COUNT(*) AS n FROM depositos"))[0].n).toBe(2));
 });
+
+it("misma referencia en otro banco avisa como posible repetido pero deja guardar", async () => {
+  const db = await createTestDb();
+  const s = await seedBasico(db);
+  await createDeposito(db, s.asignacionId, depositoBase(s.tasaId, { banco: "Banesco", bancoDestino: "Banesco", referencia: "00998877", montoBs: "3650" }));
+  const { user } = await renderApp(`/asignaciones/${s.asignacionId}/depositos/nuevo`, { db, hoy: "2026-03-02" });
+  await screen.findByText(/36,50 Bs\/USD/);
+  await user.type(screen.getByLabelText("Banco destino"), "Mercantil");
+  await user.type(screen.getByLabelText("Referencia bancaria"), "998877");
+  await user.type(screen.getByLabelText("Monto en Bs"), "3650");
+  await user.type(screen.getByLabelText("Cuenta destino"), "0102");
+  await user.tab();
+  expect(await screen.findByText(/Posible repetido en otro banco/)).toBeInTheDocument();
+  expect(screen.getByText(/mismo monto y misma fecha/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await waitFor(async () => expect((await db.select<{ n: number }>("SELECT COUNT(*) AS n FROM depositos"))[0].n).toBe(2));
+});

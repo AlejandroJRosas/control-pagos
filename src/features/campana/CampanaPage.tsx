@@ -19,7 +19,7 @@ import { setEstadoCampana } from "@/db/repos/campanas";
 import { deleteAsignacion } from "@/db/repos/asignaciones";
 import { descripcionQuitar } from "./quitarGerente";
 import { contarPendientesDepositos } from "@/db/repos/cola";
-import { loadDuplicadosCampana } from "@/db/queries/duplicados";
+import { loadColisionesCampana, loadDuplicadosCampana } from "@/db/queries/duplicados";
 import { buildCampanaView, type GerenteResumen } from "@/domain/campanaView";
 import { formatPeriodo, todayIso } from "@/domain/dates";
 import { buildCampanaWorkbook } from "@/export/campanaWorkbook";
@@ -60,6 +60,7 @@ export function CampanaPage() {
   );
   const { data: pendientes } = useData((db) => contarPendientesDepositos(db, campanaId), [campanaId]);
   const { data: duplicados } = useData(async (db) => (await loadDuplicadosCampana(db, campanaId)).length, [campanaId]);
+  const { data: colisiones } = useData(async (db) => (await loadColisionesCampana(db, campanaId)).length, [campanaId]);
   const [tab, setTab] = usePestanaUrl(PESTANAS, "campana");
   const [editar, setEditar] = useState(false);
   const navigate = useNavigate();
@@ -278,6 +279,19 @@ export function CampanaPage() {
             <Link to={`/campanas/${campanaId}/duplicados`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <CopyX />
               Revisar duplicados
+            </Link>
+          </div>
+        </Aviso>
+      )}
+      {!!colisiones && (
+        <Aviso tono="warning">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>
+              Hay {colisiones === 1 ? "1 grupo" : `${colisiones} grupos`} de posibles repetidos (misma referencia en bancos distintos).
+            </span>
+            <Link to={`/campanas/${campanaId}/duplicados?tab=colisiones`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <CopyX />
+              Revisar posibles repetidos
             </Link>
           </div>
         </Aviso>

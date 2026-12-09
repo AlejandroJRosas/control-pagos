@@ -4,7 +4,7 @@ import { createTestDb } from "../testing/sqljsDriver";
 import { crearDuplicado, depositoBase, seedBasico } from "../testing/fixtures";
 import { createTasa } from "./tasas";
 import { createCampana, setEstadoCampana } from "./campanas";
-import { createDeposito, deleteDeposito, deleteDepositos, findDuplicados, findPosiblesRepetidos, getDeposito, listBancosUsados, listCuentasDestinoUsadas, listCuentasDestinoDeCampana, restaurarDepositos, updateDeposito } from "./depositos";
+import { createDeposito, deleteDeposito, deleteDepositos, findColisionesReferencia, findDuplicados, findPosiblesRepetidos, getDeposito, listBancosUsados, listCuentasDestinoUsadas, listCuentasDestinoDeCampana, restaurarDepositos, updateDeposito } from "./depositos";
 import { guardarAliasBanco } from "./bancosAlias";
 import { recordarVariantesCuenta } from "./cuentasAlias";
 import { createGerente } from "./gerentes";
@@ -270,6 +270,14 @@ it("findPosiblesRepetidos: misma cédula, fecha y monto en cualquier campaña; n
   expect(await findPosiblesRepetidos(db, { ...d, montoBs: "3651" })).toEqual([]);
   expect(await findPosiblesRepetidos(db, d, id)).toEqual([]);
   expect(await findPosiblesRepetidos(db, { ...d, banco: "Banesco" })).toEqual([]);
+});
+
+it("findColisionesReferencia encuentra la misma referencia en otro banco, excluye el mismo banco y al Provincial", async () => {
+  const id = await createDeposito(db, s.asignacionId, depositoBase(s.tasaId, { banco: "Banesco", referencia: "00987654" }));
+  expect((await findColisionesReferencia(db, "Mercantil", "987654")).map((r) => r.id)).toEqual([id]);
+  expect(await findColisionesReferencia(db, "Banesco", "987654")).toEqual([]);
+  expect(await findColisionesReferencia(db, "Mercantil", "987654", id)).toEqual([]);
+  expect(await findColisionesReferencia(db, "Provincial", "987654")).toEqual([]);
 });
 
 it("findDuplicados encuentra lo guardado como Venezuela al buscar con BDV", async () => {
